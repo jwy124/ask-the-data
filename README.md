@@ -1,9 +1,10 @@
 # Ask the Data — 기획자용 자연어 게임 데이터 질의 어시스턴트
 
-FullStackProgramming 기말 프로젝트 (1인). 기획서: 강의 폴더의 `[서식2]프로젝트 기획서(Ask the Data).docx`, 피드백: `[중간고사 피드백] Ask the Data.md`
+FullStackProgramming 기말 프로젝트 (1인). 기획서·피드백: OneDrive 강의 폴더(`3학년 2학기/FullStackProgramming`)의 `프로젝트 기획서 양식_22011850정원영.docx`, `[중간고사 피드백] Ask the Data.md`
 
 ## 구조
 ```
+docs/       게임 운영 시나리오(scenario.md) — 합성 데이터·질문셋의 기준
 data_gen/   합성 게임 로그 생성기 → MySQL 적재
 kb/         지표 정의서(metrics.md)·스키마 설명(schema.md) — RAG 지식 베이스
 eval/       정답 질문셋(questions.csv)·평가 스크립트·실험 기록(log.md)
