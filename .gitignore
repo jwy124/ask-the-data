@@ -1,0 +1,6 @@
+.env
+.venv/
+__pycache__/
+*.pyc
+data_gen/out/
+chroma_data/

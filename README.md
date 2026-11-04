@@ -1,0 +1,34 @@
+# Ask the Data — 기획자용 자연어 게임 데이터 질의 어시스턴트
+
+FullStackProgramming 기말 프로젝트 (1인). 기획서: 강의 폴더의 `[서식2]프로젝트 기획서(Ask the Data).docx`, 피드백: `[중간고사 피드백] Ask the Data.md`
+
+## 구조
+```
+data_gen/   합성 게임 로그 생성기 → MySQL 적재
+kb/         지표 정의서(metrics.md)·스키마 설명(schema.md) — RAG 지식 베이스
+eval/       정답 질문셋(questions.csv)·평가 스크립트·실험 기록(log.md)
+app/        FastAPI — 의도 분류·RAG·SQL 생성·안전 검사·실행·해석
+ui/         Streamlit 화면
+```
+
+## 실행 준비
+```bash
+uv sync                 # 패키지 설치
+cp .env.example .env    # API 키·DB 접속 정보 입력
+```
+
+## 우선순위
+- [ ] **P0 MVP** — 합성 DB, 질문 → SQL → 실행 → 결과, 평가 스크립트, 정답셋 30문항, **baseline 정확도(v0)**
+- [ ] **P1 핵심 가치** — 지표 정의 RAG(v1), 예시 쿼리 few-shot(v2), 오류 자동 수정(v3), sqlglot 안전 검사, 해석 문장, Streamlit
+- [ ] **P2 차별화** — 되묻기·미정의 지표 거절(v4), 검수 요청 → KB 증강, 사용성 테스트
+- [ ] **P3 여유 시** — Docker Compose 배포 마무리, 정답셋 100문항, 공개 실데이터 검증
+
+## 주차 계획 (11/9 주 시작)
+| 주차 | 할 일 | 완료 기준 |
+|---|---|---|
+| W1 | 질문 30개·지표 정의서·스키마 확정, 합성 데이터 생성·적재, 정답 SQL 작성 | DB 적재 + 정답셋 완성 |
+| W2 | v0 SQL 생성·실행, 평가 스크립트 | **MVP + baseline 정확도** |
+| W3 | v1·v2, 안전 검사, 정답셋 60문항 | 1차 개선 수치 |
+| W4 | Streamlit, v3·v4 | 시연 가능 화면 |
+| W5 | 검수 루프, 오답 튜닝, 사용성 테스트 | 최종 정확도·사용성 결과 |
+| W6 | 배포, 결과 보고서, 발표 | 제출 |
