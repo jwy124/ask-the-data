@@ -18,6 +18,14 @@ uv sync                 # 패키지 설치
 cp .env.example .env    # API 키·DB 접속 정보 입력
 ```
 
+## 합성 데이터 생성·적재
+```bash
+uv run python data_gen/generate.py   # docs/scenario.md를 재현하는 CSV → data_gen/out/
+uv run python data_gen/verify.py     # 시나리오 수치 재현 확인 (전부 PASS여야 함)
+uv run python data_gen/load.py       # MySQL에 적재 + 읽기 전용 계정(atd_reader) 생성
+```
+시드가 고정돼 있어 몇 번을 돌려도 같은 데이터가 나온다. 정답 SQL은 기본 시드 데이터 기준으로 작성한다.
+
 ## 우선순위
 - [ ] **P0 MVP** — 합성 DB, 질문 → SQL → 실행 → 결과, 평가 스크립트, 정답셋 30문항, **baseline 정확도(v0)**
 - [ ] **P1 핵심 가치** — 지표 정의 RAG(v1), 예시 쿼리 few-shot(v2), 오류 자동 수정(v3), sqlglot 안전 검사, 해석 문장, Streamlit
