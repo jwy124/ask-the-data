@@ -6,6 +6,8 @@
   고정 부분은 시스템 프롬프트(캐시), 검색 결과는 질문마다 바뀌므로 사용자 메시지에 넣는다.
 - v3: + 오류 자동 수정 — 실행 오류·안전 검사 차단·0행 결과면 그 내용을 돌려주고 최대 MAX_FIX번 다시 생성
   (v2 few-shot은 일정상 건너뜀)
+- v4: + 응답 규칙 — 언제 되묻고(clarify), 언제 되묻지 말고 답하고(sql), 언제 거절할지(refuse)를 일반 규칙으로 명시
+  (지식 베이스는 그대로 두고 시스템 프롬프트에만 추가해 버전 간 비교를 깨끗하게 유지)
 """
 from __future__ import annotations
 
@@ -23,6 +25,7 @@ FEATURES = {
     "v0": set(),
     "v1": {"rag"},
     "v3": {"rag", "fix"},
+    "v4": {"rag", "fix", "rules"},
 }
 
 V0_TEMPLATE = """당신은 모바일 게임 회사의 데이터 분석 어시스턴트입니다. SQL을 모르는 기획자의 질문에 답하기 위해 MySQL 8 쿼리를 작성합니다.
@@ -46,6 +49,28 @@ RAG_EXTRA = """
 
 지표를 계산할 때는 사용자 메시지의 <metric_definitions>에 있는 정의를 따르고, 각 정의의 '주의' 항목도 지키세요."""
 
+RULES = """
+
+<response_rules>
+action은 아래 순서로 정하세요.
+
+1. refuse — 질문의 핵심 지표나 데이터가 이 DB에 없을 때 (<metric_definitions>의 '정의되지 않은 지표', 스키마에 없는 개념).
+   비슷한 값을 임의로 만들어 계산하지 말고, message에 이유와 대신 볼 수 있는 정의된 지표를 적으세요.
+
+2. clarify — 아래 중 하나라도 해당하면 임의로 가정해 답하지 말고 되물으세요.
+   message에는 무엇이 정해지지 않았는지와 고를 수 있는 선택지를 짧게 적습니다.
+   a. 지표가 여러 정의로 갈리는데 질문이 하나를 고르지 않았다 (예: 신규 유저 가입/첫 접속 기준, 활성 유저 DAU/WAU/MAU, 리텐션 D1/D7/D30).
+   b. 패치·이벤트 같은 시점의 전후 비교인데 각 구간의 길이가 질문에 없다. '데이터 전체 기간'으로 잡으면 두 구간의 길이와 관찰 기간이 달라 비교가 기운다.
+      (질문에 '전후 2주'처럼 길이가 있거나 '이벤트 기간 vs 직전 2주'처럼 구간이 정해져 있으면 해당 없음)
+   c. '잘 나온', '많이', '요즘'처럼 기준이 주관적인 표현이 있고, 결과를 바꾸는 기간·개수·기준값이 질문에 없다.
+   d. 지표 정의의 '주의' 항목이 말하는 왜곡이 질문에 그대로 남아 있다. 왜곡을 짚고 비교 범위를 물으세요.
+
+3. sql — 그 밖에는 답하세요. 특히 아래 경우는 되묻지 마세요.
+   - 지표·기간·대상 집단이 질문에 다 있으면, 사소한 해석 차이가 남아도 정의서의 표준 정의로 답하고 가정은 message에 한 줄로 적습니다.
+   - '주의' 항목이 권하는 범위 조정(예: 같은 가입 코호트로 좁히기, 사전예약자 제외)이 질문에 이미 들어 있으면 그 조건으로 답하고, 남는 한계는 message에 적습니다.
+   - 연도가 없는 날짜는 데이터가 있는 2026년으로 봅니다.
+</response_rules>"""
+
 FIX_ERROR = """방금 쿼리를 실행하지 못했습니다.
 {error}
 
@@ -67,6 +92,8 @@ def system_prompt(version: str) -> str:
     prompt = V0_TEMPLATE.format(today=config.TODAY, schema=db.schema_text())
     if "rag" in features(version):
         prompt += RAG_EXTRA.format(notes=kb.schema_notes())
+    if "rules" in features(version):
+        prompt += RULES
     return prompt
 
 
@@ -89,7 +116,7 @@ def _execute(sql: str) -> tuple[pd.DataFrame | None, str | None]:
         return None, f"실행 오류: {e}"
 
 
-def ask(question: str, version: str = "v3") -> dict:
+def ask(question: str, version: str = "v4") -> dict:
     """반환: {action, sql, message, retrieved, df, error, fixes[], usage, cost_usd, llm_sec, total_sec}
     fixes = 재생성 기록 [{reason, sql}] — 비어 있으면 첫 시도 그대로."""
     t0 = time.perf_counter()
@@ -132,7 +159,7 @@ if __name__ == "__main__":
     import sys
 
     args = sys.argv[1:]
-    ver = args.pop(0) if args and args[0] in FEATURES else "v3"
+    ver = args.pop(0) if args and args[0] in FEATURES else "v4"
     r = ask(" ".join(args) or "9월 15일 DAU 알려줘", ver)
     print("검색:", r["retrieved"], "| 재생성:", [f["reason"] for f in r["fixes"]])
     print(r["action"], "|", r["message"])

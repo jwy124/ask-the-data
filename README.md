@@ -29,8 +29,10 @@ uv run python data_gen/load.py       # MySQL에 적재 + 읽기 전용 계정(at
 ## 평가
 ```bash
 uv run python eval/run_gold.py                  # 정답 SQL 실행 → eval/gold_review.md
-uv run python eval/evaluate.py --version v0     # 42문항 평가 → eval/runs/*.md, 마지막 줄이 log.md 행
-uv run python -m app.pipeline "9월 15일 DAU 알려줘"   # 질문 하나 직접 실행
+uv run python eval/evaluate.py --version v4     # 42문항 평가 (v0·v1·v3·v4) → eval/runs/*.md, 마지막 줄이 log.md 행
+uv run python eval/retrieval_eval.py --k 7      # 지표 정의 검색 재현율 (API 비용 없음)
+uv run python eval/holdout.py --version v3 v4   # 규칙 작성에 안 쓴 새 질문 12개로 응답 유형 점검 (과적합 확인)
+uv run python -m app.pipeline v4 "9월 15일 DAU 알려줘"   # 질문 하나 직접 실행
 ```
 
 ## 우선순위

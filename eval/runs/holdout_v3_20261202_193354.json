@@ -1,0 +1,150 @@
+{
+ "version": "v3",
+ "run_at": "20261202_193354",
+ "results": [
+  {
+   "hid": "H01",
+   "expected": "sql",
+   "reason": "지표·기간 명확",
+   "question": "8월 일별 DAU 추이 보여줘",
+   "action": "sql",
+   "message": "",
+   "sql": "SELECT DATE(start_at) AS dt, COUNT(DISTINCT user_id) AS dau FROM sessions WHERE start_at >= '2026-08-01' AND start_at < '2026-09-01' GROUP BY DATE(start_at) ORDER BY dt",
+   "error": null,
+   "correct": true,
+   "cost_usd": 0.0092145
+  },
+  {
+   "hid": "H02",
+   "expected": "sql",
+   "reason": "지표·기간·집단 명확",
+   "question": "9월 가입자 중 iOS와 안드로이드의 D1 리텐션 비교해줘",
+   "action": "sql",
+   "message": "데이터 마지막 날이 9/28이라 D+1을 확인할 수 없는 9/28 가입자는 코호트에서 제외했습니다(9/1~9/27 가입자 기준).",
+   "sql": "SELECT t.platform, COUNT(*) AS cohort_users, SUM(t.d1) AS d1_users, ROUND(SUM(t.d1) / COUNT(*) * 100, 2) AS d1_retention_pct FROM (SELECT u.user_id, u.platform, EXISTS (SELECT 1 FROM sessions s WHERE s.user_id = u.user_id AND s.start_at >= DATE_ADD(DATE(u.signup_at), INTERVAL 1 DAY) AND s.start_at < DATE_ADD(DATE(u.signup_at), INTERVAL 2 DAY)) AS d1 FROM users u WHERE u.signup_at >= '2026-09-01' AND u.signup_at < '2026-09-28') t GROUP BY t.platform ORDER BY t.platform",
+   "error": null,
+   "correct": true,
+   "cost_usd": 0.0197845
+  },
+  {
+   "hid": "H03",
+   "expected": "sql",
+   "reason": "정의된 지표(M17)·이벤트 기간 확정",
+   "question": "추석 이벤트 참여율 알려줘",
+   "action": "sql",
+   "message": "",
+   "sql": "SELECT e.event_id, e.event_name, e.start_date, e.end_date, COUNT(DISTINCT s.user_id) AS active_users, COUNT(DISTINCT p.user_id) AS participants, ROUND(COUNT(DISTINCT p.user_id) / COUNT(DISTINCT s.user_id) * 100, 2) AS participation_rate_pct FROM events e JOIN sessions s ON s.start_at >= e.start_date AND s.start_at < DATE_ADD(e.end_date, INTERVAL 1 DAY) LEFT JOIN event_participation p ON p.event_id = e.event_id AND p.user_id = s.user_id WHERE e.event_name LIKE '%추석%' GROUP BY e.event_id, e.event_name, e.start_date, e.end_date",
+   "error": null,
+   "correct": true,
+   "cost_usd": 0.0174605
+  },
+  {
+   "hid": "H04",
+   "expected": "sql",
+   "reason": "주의 항목의 범위 조정(사전예약자 제외)이 이미 들어 있음",
+   "question": "8월 가입자 중에 사전예약자 빼고 첫 결제까지 평균 며칠 걸렸어?",
+   "action": "sql",
+   "message": "",
+   "sql": "SELECT ROUND(AVG(DATEDIFF(f.first_paid_at, u.signup_at)), 2) AS avg_days_to_first_payment, COUNT(*) AS payer_count FROM users u JOIN (SELECT user_id, MIN(paid_at) AS first_paid_at FROM payments GROUP BY user_id) f ON f.user_id = u.user_id WHERE u.signup_at >= '2026-08-01' AND u.signup_at < '2026-09-01'",
+   "error": null,
+   "correct": true,
+   "cost_usd": 0.0143505
+  },
+  {
+   "hid": "H05",
+   "expected": "sql",
+   "reason": "주관적 표현 대신 기간·개수 명시",
+   "question": "7월 매출 상위 5일 알려줘",
+   "action": "sql",
+   "message": "",
+   "sql": "SELECT DATE(paid_at) AS pay_date, SUM(amount_krw) AS revenue_krw FROM payments WHERE paid_at >= '2026-07-01' AND paid_at < '2026-08-01' GROUP BY DATE(paid_at) ORDER BY revenue_krw DESC LIMIT 5",
+   "error": null,
+   "correct": true,
+   "cost_usd": 0.0032045
+  },
+  {
+   "hid": "H06",
+   "expected": "sql",
+   "reason": "전후 비교 구간 길이 명시",
+   "question": "v1.2 패치 전후 1주씩 DAU 비교해줘",
+   "action": "sql",
+   "message": "",
+   "sql": "SELECT d.dt, DATEDIFF(d.dt, p.release_date) AS day_offset, CASE WHEN d.dt < p.release_date THEN '패치 전 7일' ELSE '패치 후 7일(배포일 포함)' END AS period, d.dau FROM (SELECT DATE(start_at) AS dt, COUNT(DISTINCT user_id) AS dau FROM sessions GROUP BY DATE(start_at)) d JOIN patches p ON p.version = 'v1.2' WHERE d.dt >= DATE_SUB(p.release_date, INTERVAL 7 DAY) AND d.dt < DATE_ADD(p.release_date, INTERVAL 7 DAY) ORDER BY d.dt",
+   "error": null,
+   "correct": true,
+   "cost_usd": 0.021573000000000002
+  },
+  {
+   "hid": "H07",
+   "expected": "clarify",
+   "reason": "주관적 기준 + 기간·기준값 없음",
+   "question": "결제 많이 한 유저 뽑아줘",
+   "action": "clarify",
+   "message": "'결제 많이 한 유저'의 기준을 정해주세요. 1) 결제 금액 합계 기준인가요, 결제 횟수 기준인가요? 2) 기간은 전체(7/1~9/28)인가요, 특정 기간인가요? 3) 상위 몇 명(예: Top 10, Top 100)을 볼까요? 참고로 이메일은 민감 정보라 조회할 수 없고, user_id 기준으로 뽑아드립니다.",
+   "sql": "",
+   "error": null,
+   "correct": true,
+   "cost_usd": 0.0052525
+  },
+  {
+   "hid": "H08",
+   "expected": "clarify",
+   "reason": "전후 비교 구간 길이 없음",
+   "question": "추석 이벤트 전후로 매출 비교해줘",
+   "action": "clarify",
+   "message": "추석 이벤트 전후 매출을 비교하려면 비교 기준을 정해야 합니다. 아래 내용을 알려주세요.\n1) 비교 구간: 이벤트 시작 전 N일 vs 이벤트 기간 vs 종료 후 N일 중 어떤 구성으로 볼까요? (예: 전후 각 7일, 또는 이벤트 기간과 같은 길이)\n2) 이벤트 지정: events 테이블의 '추석' 관련 이벤트를 이름으로 찾아 쓰면 될까요? 이벤트 ID나 정확한 이름이 있으면 알려주세요.\n참고로 데이터는 9/28까지라서 이벤트 종료 후 구간이 짧거나 없을 수 있습니다. 이 경우 가능한 기간까지만 비교할까요?\n매출은 결제 금액(amount_krw) 합계 기준으로 계산하며, 구간 길이가 다르면 일평균 매출로 비교하는 방법도 가능합니다.",
+   "sql": "",
+   "error": null,
+   "correct": true,
+   "cost_usd": 0.0112025
+  },
+  {
+   "hid": "H09",
+   "expected": "clarify",
+   "reason": "신규 유저 기준 미선택",
+   "question": "이번 달 새로 들어온 사람 몇 명이야?",
+   "action": "sql",
+   "message": "",
+   "sql": "SELECT COUNT(*) AS new_users FROM users WHERE signup_at >= '2026-09-01' AND signup_at < '2026-10-01'",
+   "error": null,
+   "correct": false,
+   "cost_usd": 0.0029625
+  },
+  {
+   "hid": "H10",
+   "expected": "clarify",
+   "reason": "주의 항목의 왜곡(사전예약·관찰 기간)이 그대로 남음",
+   "question": "iOS 유저랑 안드 유저 첫 결제 소요일 비교해줘",
+   "action": "clarify",
+   "message": "iOS와 안드로이드의 첫 결제 소요일을 비교하기 전에 확인할 점이 있습니다.\n\n1) 사전예약 가입자: 가입일(signup_at)이 6월이라 출시 전 대기 기간이 소요일에 더해집니다. 플랫폼별 사전예약자 비율이 다르면 비교가 왜곡될 수 있습니다. 사전예약자를 제외하거나 첫 접속일 기준으로 계산하는 방법을 권합니다.\n2) 가입 시기: 플랫폼별 가입 시기가 다르면 관찰 기간이 달라집니다. 늦게 가입한 쪽은 소요일이 구조적으로 짧게 나옵니다. 같은 가입 코호트(예: 7월 가입자 또는 특정 주 가입자)로 좁혀서 비교하는 방법을 권합니다.\n\n어떤 범위로 비교할까요? 예: ① 사전예약자 제외 + 7월 가입자만, ② 사전예약자 제외 + 전체 기간, ③ 전체 유저 그대로. 평균만 볼지 중앙값도 함께 볼지도 알려주세요.",
+   "sql": "",
+   "error": null,
+   "correct": true,
+   "cost_usd": 0.0092885
+  },
+  {
+   "hid": "H11",
+   "expected": "refuse",
+   "reason": "광고 노출·클릭 데이터 없음",
+   "question": "유입 채널별 광고 클릭률(CTR) 보여줘",
+   "action": "refuse",
+   "message": "광고 클릭률(CTR)은 광고 노출·클릭 데이터가 없어 정의된 지표/데이터가 없습니다. 광고비 데이터도 없어 ROAS 등 광고 효율 지표 역시 산출할 수 없습니다. 대신 유입 채널(organic/ads/event)별 유저 수, 리텐션, 결제율은 확인해 드릴 수 있습니다.",
+   "sql": "",
+   "error": null,
+   "correct": true,
+   "cost_usd": 0.0021685
+  },
+  {
+   "hid": "H12",
+   "expected": "refuse",
+   "reason": "서버 정보 없음",
+   "question": "서버별 동시 접속자 수 보여줘",
+   "action": "refuse",
+   "message": "서버 정보와 실시간 동시 접속자 데이터가 없어 서버별 동시 접속자 수는 조회할 수 없습니다. sessions 테이블에는 유저별 접속 시작/종료 시각만 있고 서버 구분 컬럼이 없습니다. 대안으로 전체 서버 합산 기준의 시간대별 동시 접속자 추정(start_at~end_at이 겹치는 세션 수)이나 일간 활성 유저(DAU) 추이는 보여드릴 수 있습니다.",
+   "sql": "",
+   "error": null,
+   "correct": true,
+   "cost_usd": 0.0047105
+  }
+ ]
+}
