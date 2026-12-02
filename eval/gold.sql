@@ -3,7 +3,8 @@
 --   · 블록은 `-- [ID] 질문` 줄로 시작하고 다음 블록 전까지가 SQL 1개
 --   · 지표 정의는 kb/metrics.md를 그대로 따른다 (블록 주석에 M 번호 표기)
 --   · 비율은 % 소수 첫째 자리, 금액은 원 단위 정수로 반올림
---   · 채점은 SQL 문장이 아니라 실행 결과를 비교한다 (eval/run_gold.py)
+--   · 채점은 SQL 문장이 아니라 실행 결과를 비교한다 (eval/evaluate.py)
+--   · `-- answer: 컬럼, ...` = 채점에 쓰는 답 컬럼 (없으면 마지막 컬럼)
 
 -- [A01] 9월 15일 DAU 알려줘 · M01
 SELECT COUNT(DISTINCT user_id) AS dau
@@ -26,6 +27,7 @@ FROM products
 ORDER BY product_id;
 
 -- [A05] 지금까지 진행한 이벤트 목록과 기간 알려줘
+-- answer: start_date, end_date
 SELECT event_name, start_date, end_date
 FROM events
 ORDER BY start_date;
@@ -187,6 +189,7 @@ GROUP BY pe.period, pe.d_from, pe.d_to
 ORDER BY pe.d_from;
 
 -- [C05] 7월 가입자와 8월 가입자의 D1·D7 리텐션 비교해줘 · M06, M07
+-- answer: d1_retention_pct, d7_retention_pct
 WITH active_day AS (
     SELECT DISTINCT user_id, DATE(start_at) AS d
     FROM sessions

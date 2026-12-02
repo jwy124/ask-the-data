@@ -26,6 +26,13 @@ uv run python data_gen/load.py       # MySQL에 적재 + 읽기 전용 계정(at
 ```
 시드가 고정돼 있어 몇 번을 돌려도 같은 데이터가 나온다. 정답 SQL은 기본 시드 데이터 기준으로 작성한다.
 
+## 평가
+```bash
+uv run python eval/run_gold.py                  # 정답 SQL 실행 → eval/gold_review.md
+uv run python eval/evaluate.py --version v0     # 42문항 평가 → eval/runs/*.md, 마지막 줄이 log.md 행
+uv run python -m app.pipeline "9월 15일 DAU 알려줘"   # 질문 하나 직접 실행
+```
+
 ## 우선순위
 - [ ] **P0 MVP** — 합성 DB, 질문 → SQL → 실행 → 결과, 평가 스크립트, 정답셋 42문항, **baseline 정확도(v0)**
 - [ ] **P1 핵심 가치** — 지표 정의 RAG(v1), 예시 쿼리 few-shot(v2), 오류 자동 수정(v3), sqlglot 안전 검사, 해석 문장, Streamlit
