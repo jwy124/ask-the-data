@@ -1,9 +1,11 @@
-"""질문 → (버전별 프롬프트) → SQL 생성 → 안전 검사 → 실행.
+"""질문 → (버전별 프롬프트) → SQL 생성 → 안전 검사 → 실행 (→ 오류 시 재생성).
 
-버전마다 프롬프트에 넣는 맥락만 다르다. 실험 기록(eval/log.md)의 버전과 1:1로 맞춘다.
+버전은 누적이며 실험 기록(eval/log.md)의 버전과 1:1로 맞춘다.
 - v0: 스키마만 (baseline)
 - v1: + 스키마 설명(kb/schema.md, 정답 수치 절 제외) + 질문별 지표 정의 검색 top-7 (kb/metrics.md)
   고정 부분은 시스템 프롬프트(캐시), 검색 결과는 질문마다 바뀌므로 사용자 메시지에 넣는다.
+- v3: + 오류 자동 수정 — 실행 오류·안전 검사 차단·0행 결과면 그 내용을 돌려주고 최대 MAX_FIX번 다시 생성
+  (v2 few-shot은 일정상 건너뜀)
 """
 from __future__ import annotations
 
@@ -14,15 +16,14 @@ import pandas as pd
 
 from app import config, db, kb, llm, safety
 
-RAG_K = 7  # eval/retrieval_eval.py: top-5 91.5%, top-7 94.9%
+RAG_K = 7    # eval/retrieval_eval.py: top-5 91.5%, top-7 94.9%
+MAX_FIX = 2  # 재생성 최대 횟수 (첫 시도 포함 최대 3번 호출)
 
-V1_EXTRA = """
-
-<schema_notes>
-{notes}
-</schema_notes>
-
-지표를 계산할 때는 사용자 메시지의 <metric_definitions>에 있는 정의를 따르고, 각 정의의 '주의' 항목도 지키세요."""
+FEATURES = {
+    "v0": set(),
+    "v1": {"rag"},
+    "v3": {"rag", "fix"},
+}
 
 V0_TEMPLATE = """당신은 모바일 게임 회사의 데이터 분석 어시스턴트입니다. SQL을 모르는 기획자의 질문에 답하기 위해 MySQL 8 쿼리를 작성합니다.
 
@@ -37,52 +38,103 @@ V0_TEMPLATE = """당신은 모바일 게임 회사의 데이터 분석 어시스
 - clarify: 질문만으로는 답할 수 없어 사용자에게 확인이 필요하면, message에 되묻는 질문 작성
 - refuse: 주어진 데이터로 답할 수 없으면, message에 이유 작성"""
 
+RAG_EXTRA = """
+
+<schema_notes>
+{notes}
+</schema_notes>
+
+지표를 계산할 때는 사용자 메시지의 <metric_definitions>에 있는 정의를 따르고, 각 정의의 '주의' 항목도 지키세요."""
+
+FIX_ERROR = """방금 쿼리를 실행하지 못했습니다.
+{error}
+
+오류 원인을 고친 쿼리로 다시 응답하세요. (MySQL 8, ONLY_FULL_GROUP_BY 모드: SELECT의 집계되지 않은 식은 GROUP BY에 그대로 있어야 합니다)"""
+
+FIX_EMPTY = """방금 쿼리는 실행됐지만 결과가 0행입니다.
+WHERE 조건의 값 표기(예: 버전·이벤트명 문자열)나 날짜 범위가 실제 데이터와 다를 수 있습니다. 스키마 설명을 다시 확인해 쿼리를 고치세요.
+0행이 맞는 답이라고 판단하면 같은 쿼리를 그대로 다시 응답하세요."""
+
+
+def features(version: str) -> set[str]:
+    if version not in FEATURES:
+        raise ValueError(f"알 수 없는 버전: {version} (가능: {', '.join(FEATURES)})")
+    return FEATURES[version]
+
 
 @lru_cache(maxsize=None)
 def system_prompt(version: str) -> str:
-    base = V0_TEMPLATE.format(today=config.TODAY, schema=db.schema_text())
-    if version == "v0":
-        return base
-    if version == "v1":
-        return base + V1_EXTRA.format(notes=kb.schema_notes())
-    raise ValueError(f"알 수 없는 버전: {version}")
+    prompt = V0_TEMPLATE.format(today=config.TODAY, schema=db.schema_text())
+    if "rag" in features(version):
+        prompt += RAG_EXTRA.format(notes=kb.schema_notes())
+    return prompt
 
 
 def user_message(question: str, version: str) -> tuple[str, list[str]]:
     """(사용자 메시지, 검색된 조각 ID 목록)"""
-    if version == "v0":
+    if "rag" not in features(version):
         return question, []
     hits = kb.search(question, RAG_K)
     defs = "\n\n".join(c.text for c in hits)
     return f"<metric_definitions>\n{defs}\n</metric_definitions>\n\n질문: {question}", [c.id for c in hits]
 
 
-def ask(question: str, version: str = "v0") -> dict:
-    """반환: {action, sql, message, retrieved, df(DataFrame|None), error, usage, cost_usd, llm_sec, total_sec}"""
+def _execute(sql: str) -> tuple[pd.DataFrame | None, str | None]:
+    try:
+        safety.check(sql)
+        return db.run_select(sql, max_rows=config.MAX_ROWS), None
+    except safety.UnsafeSQL as e:
+        return None, f"안전 검사 차단: {e}"
+    except Exception as e:  # MySQL 오류 등
+        return None, f"실행 오류: {e}"
+
+
+def ask(question: str, version: str = "v3") -> dict:
+    """반환: {action, sql, message, retrieved, df, error, fixes[], usage, cost_usd, llm_sec, total_sec}
+    fixes = 재생성 기록 [{reason, sql}] — 비어 있으면 첫 시도 그대로."""
     t0 = time.perf_counter()
+    fix = "fix" in features(version)
     msg, retrieved = user_message(question, version)
-    out = llm.generate(system_prompt(version), msg)
-    out["retrieved"] = retrieved
-    out["df"], out["error"] = None, None
-    if out["action"] == "sql":
-        try:
-            safety.check(out["sql"])
-            out["df"] = db.run_select(out["sql"], max_rows=config.MAX_ROWS)
-        except safety.UnsafeSQL as e:
-            out["error"] = f"안전 검사 차단: {e}"
-        except Exception as e:  # MySQL 오류 등 — 실행 실패로 기록
-            out["error"] = f"실행 오류: {e}"
-    out["total_sec"] = time.perf_counter() - t0
-    return out
+    messages = [{"role": "user", "content": msg}]
+    system = system_prompt(version)
+
+    usage = {"input": 0, "output": 0, "cache_read": 0, "cache_write": 0}
+    cost = llm_sec = 0.0
+    fixes: list[dict] = []
+    while True:
+        out = llm.generate(system, messages)
+        for k in usage:
+            usage[k] += out["usage"][k]
+        cost += out["cost_usd"]
+        llm_sec += out["llm_sec"]
+        df, error = (None, None)
+        if out["action"] == "sql":
+            df, error = _execute(out["sql"])
+        retry = None
+        if fix and len(fixes) < MAX_FIX and out["action"] == "sql":
+            if error:
+                retry = ("error", FIX_ERROR.format(error=error))
+            elif df is not None and df.empty and not (fixes and fixes[-1]["reason"] == "empty"
+                                                     and fixes[-1]["sql"] == out["sql"]):
+                retry = ("empty", FIX_EMPTY)
+        if retry is None:
+            break
+        fixes.append({"reason": retry[0], "sql": out["sql"], "error": error})
+        messages += [{"role": "assistant", "content": out["content"]},
+                     {"role": "user", "content": retry[1]}]
+
+    out.pop("content", None)
+    return {**out, "retrieved": retrieved, "df": df, "error": error, "fixes": fixes, "usage": usage,
+            "cost_usd": cost, "llm_sec": llm_sec, "total_sec": time.perf_counter() - t0}
 
 
 if __name__ == "__main__":
     import sys
 
     args = sys.argv[1:]
-    ver = args.pop(0) if args and args[0] in ("v0", "v1") else "v1"
+    ver = args.pop(0) if args and args[0] in FEATURES else "v3"
     r = ask(" ".join(args) or "9월 15일 DAU 알려줘", ver)
-    print("검색:", r["retrieved"])
+    print("검색:", r["retrieved"], "| 재생성:", [f["reason"] for f in r["fixes"]])
     print(r["action"], "|", r["message"])
     print(r["sql"])
     print(r["error"] or (r["df"].head(20) if isinstance(r["df"], pd.DataFrame) else ""))

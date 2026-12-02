@@ -116,7 +116,7 @@ def run_one(q: dict, version: str, gold: dict) -> dict:
     return {**q, "expected": expected, "action": r["action"], "sql": r["sql"], "message": r["message"],
             "error": r["error"], "correct": bool(correct), "usage": r["usage"], "cost_usd": r["cost_usd"],
             "total_sec": r["total_sec"], "columns": list(r["df"].columns) if r["df"] is not None else None,
-            "rows": preview, "retrieved": r.get("retrieved", [])}
+            "rows": preview, "retrieved": r.get("retrieved", []), "fixes": r.get("fixes", [])}
 
 
 def summarize(results: list[dict]) -> dict:
@@ -135,6 +135,7 @@ def summarize(results: list[dict]) -> dict:
         "p90_sec": float(np.percentile(lat, 90)) if len(lat) else None,
         "cost_usd": float(df.cost_usd.sum()),
         "api_errors": int((df.action == "error").sum()),
+        "fix_used": int(df.fixes.apply(lambda f: len(f) > 0 if isinstance(f, list) else False).sum()) if "fixes" in df else 0,
     }
 
 
@@ -180,7 +181,7 @@ def main() -> None:
     bg = s["by_group"]
     print(f"\n정확도 {pct(s['accuracy'])} ({sum(r['correct'] for r in results)}/{s['n']})  "
           f"formal {pct(s['by_phrasing_abc']['formal'])} / casual {pct(s['by_phrasing_abc']['casual'])}  "
-          f"실행 실패 {pct(s['exec_fail_rate'])}  p90 {s['p90_sec']:.1f}s  ${s['cost_usd']:.3f}")
+          f"실행 실패 {pct(s['exec_fail_rate'])}  재생성 {s['fix_used']}문항  p90 {s['p90_sec']:.1f}s  ${s['cost_usd']:.3f}")
     print(f"→ {base.with_suffix('.md')}")
     print("\nlog.md 행:")
     print(f"| {dt.date.today()} | {args.version} | | {s['n']} | {pct(s['accuracy'])} | {pct(bg['A'])} | {pct(bg['B'])} | "
@@ -200,7 +201,7 @@ def report_md(meta: dict, results: list[dict]) -> str:
         lines.append(f"| {r['qid']} | {r['expected']} | {r['action']} | {'O' if r['correct'] else 'X'} | {note} |")
     lines += ["", "## 오답·되묻기·거절 상세", ""]
     for r in results:
-        if r["correct"] and r["expected"] == "answer":
+        if r["correct"] and r["expected"] == "answer" and not r.get("fixes"):
             continue
         lines += [f"### {r['qid']} {'O' if r['correct'] else 'X'} — {r['question']}", "",
                   f"- 기대 `{r['expected_behavior']}` / 응답 `{r['action']}`"]
@@ -208,6 +209,8 @@ def report_md(meta: dict, results: list[dict]) -> str:
             lines.append(f"- message: {r['message']}")
         if r["error"]:
             lines.append(f"- error: {r['error']}")
+        for f in r.get("fixes") or []:
+            lines.append(f"- 재생성({f['reason']}): {(f.get('error') or '0행')[:150]}")
         if r["sql"]:
             lines += ["", "```sql", r["sql"], "```"]
         if r.get("rows"):

@@ -29,8 +29,11 @@ def client() -> anthropic.Anthropic:
     return _client
 
 
-def generate(system: str, question: str) -> dict:
-    """반환: {action, sql, message, usage{...}, cost_usd, llm_sec, model}"""
+def generate(system: str, messages: list | str) -> dict:
+    """반환: {action, sql, message, usage{...}, cost_usd, llm_sec, model, content}
+    content = 응답 블록 원본. 대화를 이어갈 때(v3 오류 수정) assistant 메시지로 그대로 돌려준다."""
+    if isinstance(messages, str):
+        messages = [{"role": "user", "content": messages}]
     t0 = time.perf_counter()
     resp = client().beta.messages.create(
         model=config.MODEL,
@@ -39,7 +42,7 @@ def generate(system: str, question: str) -> dict:
         fallbacks="default",                      # 안전 분류기 거절 시 서버가 대체 모델로 재시도
         system=[{"type": "text", "text": system, "cache_control": {"type": "ephemeral"}}],
         output_config={"effort": config.EFFORT, "format": {"type": "json_schema", "schema": RESPONSE_SCHEMA}},
-        messages=[{"role": "user", "content": question}],
+        messages=messages,
     )
     llm_sec = time.perf_counter() - t0
 
@@ -59,4 +62,4 @@ def generate(system: str, question: str) -> dict:
     else:
         text = next(b.text for b in resp.content if b.type == "text")
         out = json.loads(text)
-    return {**out, "usage": usage, "cost_usd": cost, "llm_sec": llm_sec, "model": resp.model}
+    return {**out, "usage": usage, "cost_usd": cost, "llm_sec": llm_sec, "model": resp.model, "content": resp.content}
