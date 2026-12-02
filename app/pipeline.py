@@ -16,7 +16,7 @@ from functools import lru_cache
 
 import pandas as pd
 
-from app import config, db, kb, llm, safety
+from app import config, db, explain as explainer, kb, llm, safety
 
 RAG_K = 7    # eval/retrieval_eval.py: top-5 91.5%, top-7 94.9%
 MAX_FIX = 2  # 재생성 최대 횟수 (첫 시도 포함 최대 3번 호출)
@@ -116,9 +116,11 @@ def _execute(sql: str) -> tuple[pd.DataFrame | None, str | None]:
         return None, f"실행 오류: {e}"
 
 
-def ask(question: str, version: str = "v4") -> dict:
-    """반환: {action, sql, message, retrieved, df, error, fixes[], usage, cost_usd, llm_sec, total_sec}
-    fixes = 재생성 기록 [{reason, sql}] — 비어 있으면 첫 시도 그대로."""
+def ask(question: str, version: str = "v4", explain: bool = False) -> dict:
+    """반환: {action, sql, message, retrieved, df, error, fixes[], interpretation, ungrounded, usage, cost_usd,
+    llm_sec, total_sec}
+    fixes = 재생성 기록 [{reason, sql}] — 비어 있으면 첫 시도 그대로.
+    explain=True면 SQL 실행에 성공했을 때 결과 해석 문장을 붙인다 (화면용. 정확도 평가는 끈 상태로 한다)."""
     t0 = time.perf_counter()
     fix = "fix" in features(version)
     msg, retrieved = user_message(question, version)
@@ -151,7 +153,15 @@ def ask(question: str, version: str = "v4") -> dict:
                      {"role": "user", "content": retry[1]}]
 
     out.pop("content", None)
-    return {**out, "retrieved": retrieved, "df": df, "error": error, "fixes": fixes, "usage": usage,
+    interp = {"text": None, "ungrounded": []}
+    if explain and out["action"] == "sql" and error is None and df is not None:
+        interp = explainer.explain(question, df, out.get("message", ""))
+        for k in interp.get("usage", {}):
+            usage[k] += interp["usage"][k]
+        cost += interp.get("cost_usd", 0.0)
+        llm_sec += interp.get("llm_sec", 0.0)
+    return {**out, "retrieved": retrieved, "df": df, "error": error, "fixes": fixes,
+            "interpretation": interp["text"], "ungrounded": interp["ungrounded"], "usage": usage,
             "cost_usd": cost, "llm_sec": llm_sec, "total_sec": time.perf_counter() - t0}
 
 
@@ -160,9 +170,11 @@ if __name__ == "__main__":
 
     args = sys.argv[1:]
     ver = args.pop(0) if args and args[0] in FEATURES else "v4"
-    r = ask(" ".join(args) or "9월 15일 DAU 알려줘", ver)
+    r = ask(" ".join(args) or "9월 15일 DAU 알려줘", ver, explain=True)
     print("검색:", r["retrieved"], "| 재생성:", [f["reason"] for f in r["fixes"]])
     print(r["action"], "|", r["message"])
+    if r["interpretation"]:
+        print("해석:", r["interpretation"], "| 근거 없는 숫자:", r["ungrounded"] or "없음")
     print(r["sql"])
     print(r["error"] or (r["df"].head(20) if isinstance(r["df"], pd.DataFrame) else ""))
     print(f"${r['cost_usd']:.4f}  {r['total_sec']:.1f}s  {r['usage']}")

@@ -63,3 +63,25 @@ def generate(system: str, messages: list | str) -> dict:
         text = next(b.text for b in resp.content if b.type == "text")
         out = json.loads(text)
     return {**out, "usage": usage, "cost_usd": cost, "llm_sec": llm_sec, "model": resp.model, "content": resp.content}
+
+
+def text(system: str, user: str, effort: str = "low", max_tokens: int = 2000) -> dict:
+    """자유 형식 텍스트 응답 (해석 문장용). 반환: {text, usage, cost_usd, llm_sec}"""
+    t0 = time.perf_counter()
+    resp = client().beta.messages.create(
+        model=config.MODEL,
+        max_tokens=max_tokens,
+        betas=["server-side-fallback-2026-07-01"],
+        fallbacks="default",
+        system=system,
+        output_config={"effort": effort},
+        messages=[{"role": "user", "content": user}],
+    )
+    u = resp.usage
+    usage = {"input": u.input_tokens, "output": u.output_tokens,
+             "cache_read": u.cache_read_input_tokens or 0, "cache_write": u.cache_creation_input_tokens or 0}
+    out = "".join(b.text for b in resp.content if b.type == "text").strip()
+    if resp.stop_reason in ("refusal", "max_tokens") or not out:
+        out = ""
+    return {"text": out, "usage": usage, "cost_usd": sum(usage[k] * config.PRICE[k] for k in usage) / 1e6,
+            "llm_sec": time.perf_counter() - t0}

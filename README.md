@@ -32,7 +32,10 @@ uv run python eval/run_gold.py                  # 정답 SQL 실행 → eval/gol
 uv run python eval/evaluate.py --version v4     # 42문항 평가 (v0·v1·v3·v4) → eval/runs/*.md, 마지막 줄이 log.md 행
 uv run python eval/retrieval_eval.py --k 7      # 지표 정의 검색 재현율 (API 비용 없음)
 uv run python eval/holdout.py --version v3 v4   # 규칙 작성에 안 쓴 새 질문 12개로 응답 유형 점검 (과적합 확인)
-uv run python -m app.pipeline v4 "9월 15일 DAU 알려줘"   # 질문 하나 직접 실행
+uv run python eval/explain_eval.py eval/runs/<v4 결과>.json   # 해석 문장 생성 + 수치 근거 점검
+uv run python eval/redteam.py                   # 공격성 질문 8개 — 개인정보 유출·DB 변경 여부
+uv run pytest -q                                # 안전 검사·수치 점검 단위 테스트 (DB·API 불필요)
+uv run python -m app.pipeline v4 "9월 15일 DAU 알려줘"   # 질문 하나 직접 실행 (해석 문장 포함)
 ```
 
 ## 우선순위
