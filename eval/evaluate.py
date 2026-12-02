@@ -116,7 +116,7 @@ def run_one(q: dict, version: str, gold: dict) -> dict:
     return {**q, "expected": expected, "action": r["action"], "sql": r["sql"], "message": r["message"],
             "error": r["error"], "correct": bool(correct), "usage": r["usage"], "cost_usd": r["cost_usd"],
             "total_sec": r["total_sec"], "columns": list(r["df"].columns) if r["df"] is not None else None,
-            "rows": preview}
+            "rows": preview, "retrieved": r.get("retrieved", [])}
 
 
 def summarize(results: list[dict]) -> dict:
