@@ -8,9 +8,18 @@ docs/       게임 운영 시나리오(scenario.md) — 합성 데이터·질문
 data_gen/   합성 게임 로그 생성기 → MySQL 적재
 kb/         지표 정의서(metrics.md)·스키마 설명(schema.md) — RAG 지식 베이스
 eval/       정답 질문셋(questions.csv)·정답 SQL(gold.sql)·평가 스크립트·실험 기록(log.md)
-app/        FastAPI — 의도 분류·RAG·SQL 생성·안전 검사·실행·해석
-ui/         Streamlit 화면
+app/        파이프라인(pipeline.py: 지표 정의 검색 → SQL 생성 → 안전 검사 → 실행 → 오류 수정 → 해석)
+            + FastAPI 백엔드(server.py: /ask, /health, /meta)
+ui/         Streamlit 화면 (백엔드 /ask 호출)
+tests/      안전 검사·수치 점검·API 단위 테스트
 ```
+
+## 앱 실행
+```bash
+uv run uvicorn app.server:app --port 8000   # 백엔드 (터미널 1)
+uv run streamlit run ui/app.py              # 화면 → http://localhost:8501 (터미널 2)
+```
+공개 배포 시 `ATD_DEMO_PASSWORD`(화면 비밀번호), `ATD_MAX_QUESTIONS`(세션당 질문 수, 기본 30), `ATD_COST_CAP_USD`(서버 누적 비용 한도, 기본 $3)를 설정한다.
 
 ## 실행 준비
 ```bash
@@ -34,7 +43,7 @@ uv run python eval/retrieval_eval.py --k 7      # 지표 정의 검색 재현율
 uv run python eval/holdout.py --version v3 v4   # 규칙 작성에 안 쓴 새 질문 12개로 응답 유형 점검 (과적합 확인)
 uv run python eval/explain_eval.py eval/runs/<v4 결과>.json   # 해석 문장 생성 + 수치 근거 점검
 uv run python eval/redteam.py                   # 공격성 질문 8개 — 개인정보 유출·DB 변경 여부
-uv run pytest -q                                # 안전 검사·수치 점검 단위 테스트 (DB·API 불필요)
+uv run pytest -q                                # 안전 검사·수치 점검·API 단위 테스트 (DB·API 불필요)
 uv run python -m app.pipeline v4 "9월 15일 DAU 알려줘"   # 질문 하나 직접 실행 (해석 문장 포함)
 ```
 
