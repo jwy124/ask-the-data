@@ -1,0 +1,83 @@
+# Ask the Data — docker compose up 한 번으로 DB 생성 → 합성 데이터 적재 → 백엔드 → 화면
+#
+#   docker compose up --build        첫 실행 (이미지 빌드 + 데이터 생성·적재, 1~3분)
+#   docker compose up -d             이후 실행 (데이터가 있으면 적재 건너뜀)
+#   docker compose down -v           DB 볼륨까지 지우고 처음부터
+#
+# 화면 http://localhost:8501 · 백엔드 API 문서 http://localhost:8000/docs
+# 비밀 값은 프로젝트 폴더의 .env에서 읽는다. 컨테이너마다 필요한 값만 넘긴다 (최소 권한).
+
+name: ask-the-data
+
+services:
+  db:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ADMIN_PASSWORD:?.env에 MYSQL_ADMIN_PASSWORD를 넣어 주세요}
+    volumes:
+      - db_data:/var/lib/mysql
+    # 포트를 밖으로 열지 않는다 — 로컬 MySQL(3306)과 겹치지 않고, 컨테이너끼리만 접속
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 20s
+
+  loader:  # 한 번 실행하고 끝나는 작업: 데이터가 없을 때만 생성 → 시나리오 검증 → 적재 + 읽기 전용 계정 발급
+    build: .
+    image: ask-the-data:latest
+    environment:
+      MYSQL_HOST: db
+      MYSQL_PORT: "3306"
+      MYSQL_DB: ${MYSQL_DB:-ask_the_data}
+      MYSQL_ADMIN_USER: root
+      MYSQL_ADMIN_PASSWORD: ${MYSQL_ADMIN_PASSWORD}
+      MYSQL_USER: ${MYSQL_USER:-atd_reader}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?.env에 MYSQL_PASSWORD를 넣어 주세요}
+      MYSQL_READER_HOST: "%"      # 앱 계정은 다른 컨테이너(api)에서 접속한다
+    command: >
+      sh -c "python data_gen/load.py --check ||
+             (python data_gen/generate.py && python data_gen/verify.py && python data_gen/load.py)"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  api:
+    image: ask-the-data:latest
+    environment:
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:?.env에 ANTHROPIC_API_KEY를 넣어 주세요}
+      MYSQL_HOST: db
+      MYSQL_PORT: "3306"
+      MYSQL_DB: ${MYSQL_DB:-ask_the_data}
+      MYSQL_USER: ${MYSQL_USER:-atd_reader}   # SELECT 전용 계정만 받는다 (관리자 비밀번호는 넘기지 않음)
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+      ATD_COST_CAP_USD: ${ATD_COST_CAP_USD:-3}
+    command: ["uvicorn", "app.server:app", "--host", "0.0.0.0", "--port", "8000"]
+    ports:
+      - "8000:8000"
+    depends_on:
+      loader:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
+
+  ui:
+    image: ask-the-data:latest
+    environment:                     # 화면에는 API 키·DB 정보를 주지 않는다
+      ATD_API_URL: http://api:8000
+      ATD_DEMO_PASSWORD: ${ATD_DEMO_PASSWORD:-}
+      ATD_MAX_QUESTIONS: ${ATD_MAX_QUESTIONS:-30}
+    command: ["streamlit", "run", "ui/app.py", "--server.address", "0.0.0.0", "--server.port", "8501"]
+    ports:
+      - "8501:8501"
+    depends_on:
+      api:
+        condition: service_healthy
+
+volumes:
+  db_data:

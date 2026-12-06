@@ -14,7 +14,15 @@ ui/         Streamlit 화면 (백엔드 /ask 호출)
 tests/      안전 검사·수치 점검·API 단위 테스트
 ```
 
-## 앱 실행
+## Docker Compose 실행 (권장)
+```bash
+docker compose up -d --build   # DB → 합성 데이터 생성·검증·적재 → 백엔드 → 화면 (처음 약 1분, 이후 데이터 있으면 적재 건너뜀)
+docker compose down            # 끄기 (데이터 유지) / down -v 는 DB까지 삭제
+```
+화면 http://localhost:8501 · API 문서 http://localhost:8000/docs. `.env`의 `ANTHROPIC_API_KEY`, `MYSQL_ADMIN_PASSWORD`, `MYSQL_PASSWORD`가 필요하다.
+컨테이너마다 필요한 값만 받는다: 적재는 관리자 계정, 백엔드는 API 키 + SELECT 전용 계정, 화면은 백엔드 주소만. DB 포트는 밖으로 열지 않는다.
+
+## 앱 실행 (로컬 개발)
 ```bash
 uv run uvicorn app.server:app --port 8000   # 백엔드 (터미널 1)
 uv run streamlit run ui/app.py              # 화면 → http://localhost:8501 (터미널 2)
