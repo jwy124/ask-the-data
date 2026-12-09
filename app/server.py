@@ -4,6 +4,8 @@
 - POST /ask      질문 → {action, sql, message, interpretation, columns, rows, ...}
 - GET  /health   DB·지식 베이스 상태
 - GET  /meta     버전 목록, 모델, 데이터 기간, 남은 비용 한도
+- 분석가 검수: POST /reviews (요청), GET /reviews?status=, GET /reviews/counts,
+  POST /reviews/{id}/decision (승인·반려 — ATD_REVIEWER_PASSWORD가 있으면 X-Reviewer-Password 헤더 필요)
 
 비용 보호: 서버 전체 누적 비용이 ATD_COST_CAP_USD(기본 $3)를 넘으면 /ask를 429로 거절한다 (프로세스 재시작 시 초기화).
 """
@@ -14,17 +16,23 @@ import threading
 from contextlib import asynccontextmanager
 from functools import lru_cache
 
-from fastapi import FastAPI, HTTPException
+import hmac
+from typing import Literal
+
+import pymysql
+from fastapi import FastAPI, Header, HTTPException
 from pydantic import BaseModel, Field
 
-from app import config, db, kb, pipeline
+from app import config, db, kb, pipeline, reviews
 
 COST_CAP_USD = float(os.environ.get("ATD_COST_CAP_USD", "3"))
+REVIEWER_PASSWORD = os.environ.get("ATD_REVIEWER_PASSWORD", "")
 VERSION_DESC = {
     "v0": "스키마만",
     "v1": "+ 지표 정의 검색",
     "v3": "+ 오류 자동 수정",
     "v4": "+ 되묻기·거절 규칙",
+    "v5": "+ 검수 승인 쿼리 예시",
 }
 
 @asynccontextmanager
@@ -41,8 +49,37 @@ _lock = threading.Lock()
 
 class AskRequest(BaseModel):
     question: str = Field(min_length=1, max_length=500)
-    version: str = "v4"
+    version: str = "v5"
     explain: bool = True
+
+
+class ReviewRequest(BaseModel):
+    question: str = Field(min_length=1, max_length=500)
+    asked: str = Field(min_length=1, max_length=1000)
+    version: str
+    sql: str = Field(min_length=1, max_length=20000)
+    interpretation: str | None = None
+    message: str | None = None
+    columns: list | None = None
+    rows: list | None = None
+    metric_ids: list[str] = []
+    note: str = Field(default="", max_length=1000)
+
+
+class Decision(BaseModel):
+    status: Literal["approved", "rejected"]
+    reviewer_note: str = Field(default="", max_length=1000)
+    approved_sql: str | None = Field(default=None, max_length=20000)
+
+
+def _ops(fn, *args, **kwargs):
+    """운영 DB 호출 — 연결 실패는 503, 입력·검증 오류는 400"""
+    try:
+        return fn(*args, **kwargs)
+    except reviews.ReviewError as e:
+        raise HTTPException(400, str(e)) from e
+    except pymysql.MySQLError as e:
+        raise HTTPException(503, f"운영 DB 연결 실패: {e}") from e
 
 
 @lru_cache(maxsize=1)
@@ -66,7 +103,8 @@ def health() -> dict:
 @app.get("/meta")
 def meta() -> dict:
     return {"versions": [{"id": v, "desc": VERSION_DESC.get(v, "")} for v in pipeline.FEATURES],
-            "default_version": "v4", "model": config.MODEL, "today": config.TODAY,
+            "default_version": "v5" if "v5" in pipeline.FEATURES else "v4", "model": config.MODEL,
+            "reviewer_password_required": bool(REVIEWER_PASSWORD), "today": config.TODAY,
             "data_period": "2026-07-01 ~ 2026-09-28 (사전예약 가입 2026-06)",
             "cost_cap_usd": COST_CAP_USD, "spent_usd": round(_spent, 4)}
 
@@ -96,5 +134,31 @@ def ask(req: AskRequest) -> dict:
         "retrieved": [{"id": i, "title": _chunks()[i].title, "text": _chunks()[i].text}
                       for i in r["retrieved"] if i in _chunks()],
         "fixes": [{"reason": f["reason"], "error": f.get("error")} for f in r["fixes"]],
+        "examples": r.get("examples", []),
         "usage": r["usage"], "cost_usd": r["cost_usd"], "total_sec": r["total_sec"],
     }
+
+
+# ── 분석가 검수 ──────────────────────────────────────────────────────
+@app.post("/reviews")
+def create_review(req: ReviewRequest) -> dict:
+    rid = _ops(reviews.create, req.question, req.asked, req.version, req.sql, req.interpretation, req.message,
+               req.columns, req.rows, req.metric_ids, req.note)
+    return {"review_id": rid, "status": "pending"}
+
+
+@app.get("/reviews")
+def list_reviews(status: Literal["pending", "approved", "rejected"] | None = None) -> list[dict]:
+    return _ops(reviews.list_reviews, status)
+
+
+@app.get("/reviews/counts")
+def review_counts() -> dict:
+    return _ops(reviews.counts)
+
+
+@app.post("/reviews/{review_id}/decision")
+def decide_review(review_id: int, d: Decision, x_reviewer_password: str = Header(default="")) -> dict:
+    if REVIEWER_PASSWORD and not hmac.compare_digest(x_reviewer_password, REVIEWER_PASSWORD):
+        raise HTTPException(401, "검수 권한이 없어요 (분석가 비밀번호 확인)")
+    return _ops(reviews.decide, review_id, d.status, d.reviewer_note, d.approved_sql)

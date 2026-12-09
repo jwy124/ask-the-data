@@ -36,9 +36,14 @@ services:
       MYSQL_USER: ${MYSQL_USER:-atd_reader}
       MYSQL_PASSWORD: ${MYSQL_PASSWORD:?.env에 MYSQL_PASSWORD를 넣어 주세요}
       MYSQL_READER_HOST: "%"      # 앱 계정은 다른 컨테이너(api)에서 접속한다
-    command: >
-      sh -c "python data_gen/load.py --check ||
-             (python data_gen/generate.py && python data_gen/verify.py && python data_gen/load.py)"
+      MYSQL_OPS_DB: ${MYSQL_OPS_DB:-atd_ops}
+      MYSQL_APP_USER: ${MYSQL_APP_USER:-atd_app}
+      MYSQL_APP_PASSWORD: ${MYSQL_APP_PASSWORD:?.env에 MYSQL_APP_PASSWORD를 넣어 주세요}
+    # 분석 데이터는 없을 때만 생성·적재, 운영 DB(검수 요청)는 매번 준비 확인 (이미 있으면 그대로)
+    command:
+      - sh
+      - -c
+      - (python data_gen/load.py --check || (python data_gen/generate.py && python data_gen/verify.py && python data_gen/load.py)) && python data_gen/ops_setup.py
     depends_on:
       db:
         condition: service_healthy
@@ -52,7 +57,11 @@ services:
       MYSQL_DB: ${MYSQL_DB:-ask_the_data}
       MYSQL_USER: ${MYSQL_USER:-atd_reader}   # SELECT 전용 계정만 받는다 (관리자 비밀번호는 넘기지 않음)
       MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+      MYSQL_OPS_DB: ${MYSQL_OPS_DB:-atd_ops}        # 검수 요청 저장 — 이 테이블에만 쓰기 가능한 계정
+      MYSQL_APP_USER: ${MYSQL_APP_USER:-atd_app}
+      MYSQL_APP_PASSWORD: ${MYSQL_APP_PASSWORD}
       ATD_COST_CAP_USD: ${ATD_COST_CAP_USD:-3}
+      ATD_REVIEWER_PASSWORD: ${ATD_REVIEWER_PASSWORD:-}
     command: ["uvicorn", "app.server:app", "--host", "0.0.0.0", "--port", "8000"]
     ports:
       - "8000:8000"
@@ -72,6 +81,7 @@ services:
       ATD_API_URL: http://api:8000
       ATD_DEMO_PASSWORD: ${ATD_DEMO_PASSWORD:-}
       ATD_MAX_QUESTIONS: ${ATD_MAX_QUESTIONS:-30}
+      ATD_REVIEWER_PASSWORD: ${ATD_REVIEWER_PASSWORD:-}
     command: ["streamlit", "run", "ui/app.py", "--server.address", "0.0.0.0", "--server.port", "8501"]
     ports:
       - "8501:8501"

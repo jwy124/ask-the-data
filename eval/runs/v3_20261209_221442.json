@@ -1,0 +1,2271 @@
+{
+ "version": "v3",
+ "model": "claude-sonnet-5-5",
+ "effort": "high",
+ "run_at": "20261209_221442",
+ "only": null,
+ "summary": {
+  "n": 42,
+  "accuracy": 0.9285714285714286,
+  "by_group": {
+   "A": 1.0,
+   "B": 1.0,
+   "C": 0.9,
+   "D": 0.75,
+   "E": 1.0
+  },
+  "by_phrasing_abc": {
+   "formal": 0.9444444444444444,
+   "casual": 1.0
+  },
+  "exec_fail_rate": 0.0,
+  "p90_sec": 7.687277660005202,
+  "cost_usd": 0.314905,
+  "api_errors": 0,
+  "fix_used": 0
+ },
+ "results": [
+  {
+   "qid": "A01",
+   "type": "단순 조회",
+   "phrasing": "formal",
+   "question": "9월 15일 DAU 알려줘",
+   "expected_behavior": "answer",
+   "metrics": "M01",
+   "gold_sql": "A01",
+   "expected": "answer",
+   "action": "sql",
+   "sql": "SELECT DATE(start_at) AS dt, COUNT(DISTINCT user_id) AS dau FROM sessions WHERE start_at >= '2026-09-15' AND start_at < '2026-09-16' GROUP BY DATE(start_at)",
+   "message": "",
+   "error": null,
+   "correct": true,
+   "usage": {
+    "input": 1104,
+    "output": 106,
+    "cache_read": 2825,
+    "cache_write": 0
+   },
+   "cost_usd": 0.0035505,
+   "total_sec": 2.3430630000002566,
+   "columns": [
+    "dt",
+    "dau"
+   ],
+   "rows": [
+    [
+     "2026-09-15",
+     975
+    ]
+   ],
+   "retrieved": [
+    "M03",
+    "M02",
+    "M01",
+    "M07",
+    "M20",
+    "M06",
+    "M08"
+   ],
+   "fixes": []
+  },
+  {
+   "qid": "A01v",
+   "type": "단순 조회",
+   "phrasing": "casual",
+   "question": "9월 15일에 접속한 사람 몇 명이야?",
+   "expected_behavior": "answer",
+   "metrics": "M01",
+   "gold_sql": "A01",
+   "expected": "answer",
+   "action": "sql",
+   "sql": "SELECT COUNT(DISTINCT user_id) AS users_on_0915 FROM sessions WHERE start_at >= '2026-09-15' AND start_at < '2026-09-16'",
+   "message": "",
+   "error": null,
+   "correct": true,
+   "usage": {
+    "input": 1362,
+    "output": 194,
+    "cache_read": 2825,
+    "cache_write": 0
+   },
+   "cost_usd": 0.0049465,
+   "total_sec": 2.1087485999960336,
+   "columns": [
+    "users_on_0915"
+   ],
+   "rows": [
+    [
+     975
+    ]
+   ],
+   "retrieved": [
+    "M20",
+    "M02",
+    "M03",
+    "M07",
+    "M05",
+    "M08",
+    "M18"
+   ],
+   "fixes": []
+  },
+  {
+   "qid": "A02",
+   "type": "단순 조회",
+   "phrasing": "formal",
+   "question": "8월 전체 매출 얼마야?",
+   "expected_behavior": "answer",
+   "metrics": "M10",
+   "gold_sql": "A02",
+   "expected": "answer",
+   "action": "sql",
+   "sql": "SELECT SUM(amount_krw) AS revenue_krw FROM payments WHERE paid_at >= '2026-08-01' AND paid_at < '2026-09-01'",
+   "message": "",
+   "error": null,
+   "correct": true,
+   "usage": {
+    "input": 705,
+    "output": 79,
+    "cache_read": 2825,
+    "cache_write": 0
+   },
+   "cost_usd": 0.0024825,
+   "total_sec": 2.0817335000028834,
+   "columns": [
+    "revenue_krw"
+   ],
+   "rows": [
+    [
+     14649420.0
+    ]
+   ],
+   "retrieved": [
+    "M14",
+    "M13",
+    "X-LTV",
+    "M10",
+    "M02",
+    "M03"
+   ],
+   "fixes": []
+  },
+  {
+   "qid": "A02v",
+   "type": "단순 조회",
+   "phrasing": "casual",
+   "question": "8월에 총 얼마 벌었어?",
+   "expected_behavior": "answer",
+   "metrics": "M10",
+   "gold_sql": "A02",
+   "expected": "answer",
+   "action": "sql",
+   "sql": "SELECT SUM(amount_krw) AS total_revenue_krw FROM payments WHERE paid_at >= '2026-08-01' AND paid_at < '2026-09-01'",
+   "message": "2026년 8월 한 달 동안의 실제 결제 금액(이벤트 할인 반영) 합계입니다. 스토어 수수료나 환불은 반영되지 않은 총매출 기준입니다.",
+   "error": null,
+   "correct": true,
+   "usage": {
+    "input": 227,
+    "output": 364,
+    "cache_read": 2825,
+    "cache_write": 0
+   },
+   "cost_usd": 0.0043765,
+   "total_sec": 4.180863199995656,
+   "columns": [
+    "total_revenue_krw"
+   ],
+   "rows": [
+    [
+     14649420.0
+    ]
+   ],
+   "retrieved": [
+    "M03"
+   ],
+   "fixes": []
+  },
+  {
+   "qid": "A03",
+   "type": "단순 조회",
+   "phrasing": "formal",
+   "question": "7월에 가입한 유저 수는?",
+   "expected_behavior": "answer",
+   "metrics": "M04",
+   "gold_sql": "A03",
+   "expected": "answer",
+   "action": "sql",
+   "sql": "SELECT COUNT(*) AS new_users FROM users WHERE signup_at >= '2026-07-01' AND signup_at < '2026-08-01'",
+   "message": "",
+   "error": null,
+   "correct": true,
+   "usage": {
+    "input": 1237,
+    "output": 72,
+    "cache_read": 2825,
+    "cache_write": 0
+   },
+   "cost_usd": 0.0034765,
+   "total_sec": 0.9657528000025195,
+   "columns": [
+    "new_users"
+   ],
+   "rows": [
+    [
+     5235
+    ]
+   ],
+   "retrieved": [
+    "M07",
+    "M18",
+    "M03",
+    "M04",
+    "M15",
+    "M06",
+    "M16"
+   ],
+   "fixes": []
+  },
+  {
+   "qid": "A04",
+   "type": "단순 조회",
+   "phrasing": "formal",
+   "question": "상품별 가격 목록 보여줘",
+   "expected_behavior": "answer",
+   "metrics": "-",
+   "gold_sql": "A04",
+   "expected": "answer",
+   "action": "sql",
+   "sql": "SELECT product_id, product_name, category, price_krw FROM products ORDER BY category, price_krw, product_id",
+   "message": "",
+   "error": null,
+   "correct": true,
+   "usage": {
+    "input": 141,
+    "output": 128,
+    "cache_read": 2825,
+    "cache_write": 0
+   },
+   "cost_usd": 0.0018445,
+   "total_sec": 1.6966299999985495,
+   "columns": [
+    "product_id",
+    "product_name",
+    "category",
+    "price_krw"
+   ],
+   "rows": [
+    [
+     1,
+     "스타터 패키지",
+     "package",
+     4900
+    ],
+    [
+     2,
+     "성장 패키지",
+     "package",
+     19900
+    ],
+    [
+     3,
+     "여름 한정 패키지",
+     "package",
+     29900
+    ],
+    [
+     4,
+     "다이아 300",
+     "currency",
+     3300
+    ],
+    [
+     5,
+     "다이아 1,000",
+     "currency",
+     9900
+    ],
+    [
+     6,
+     "다이아 5,000",
+     "currency",
+     49000
+    ],
+    [
+     7,
+     "시즌 패스",
+     "pass",
+     13200
+    ]
+   ],
+   "retrieved": [
+    "M10"
+   ],
+   "fixes": []
+  },
+  {
+   "qid": "A05",
+   "type": "단순 조회",
+   "phrasing": "formal",
+   "question": "지금까지 진행한 이벤트 목록과 기간 알려줘",
+   "expected_behavior": "answer",
+   "metrics": "-",
+   "gold_sql": "A05",
+   "expected": "answer",
+   "action": "sql",
+   "sql": "SELECT event_id, event_name, start_date, end_date, CASE WHEN end_date >= CURDATE() THEN '진행중' ELSE '종료' END AS status FROM events WHERE start_date <= CURDATE() ORDER BY start_date, event_id",
+   "message": "",
+   "error": null,
+   "correct": true,
+   "usage": {
+    "input": 1176,
+    "output": 281,
+    "cache_read": 2825,
+    "cache_write": 0
+   },
+   "cost_usd": 0.0054445,
+   "total_sec": 3.104744700001902,
+   "columns": [
+    "event_id",
+    "event_name",
+    "start_date",
+    "end_date",
+    "status"
+   ],
+   "rows": [
+    [
+     1,
+     "여름 이벤트",
+     "2026-08-01",
+     "2026-08-14",
+     "종료"
+    ],
+    [
+     2,
+     "추석 이벤트",
+     "2026-09-21",
+     "2026-09-28",
+     "종료"
+    ]
+   ],
+   "retrieved": [
+    "M17",
+    "M18",
+    "M12",
+    "M16",
+    "M11",
+    "M15",
+    "M13"
+   ],
+   "fixes": []
+  },
+  {
+   "qid": "A06",
+   "type": "단순 조회",
+   "phrasing": "formal",
+   "question": "9월 결제 유저 수는?",
+   "expected_behavior": "answer",
+   "metrics": "M11",
+   "gold_sql": "A06",
+   "expected": "answer",
+   "action": "sql",
+   "sql": "SELECT COUNT(DISTINCT user_id) AS paying_users FROM payments WHERE paid_at >= '2026-09-01' AND paid_at < '2026-10-01'",
+   "message": "2026년 9월 기간 내 결제가 1회 이상 있는 고유 유저 수입니다. 데이터는 9/28까지만 있어 9/1~9/28 기준 집계입니다.",
+   "error": null,
+   "correct": true,
+   "usage": {
+    "input": 898,
+    "output": 353,
+    "cache_read": 2825,
+    "cache_write": 0
+   },
+   "cost_usd": 0.0056085,
+   "total_sec": 3.685866600004374,
+   "columns": [
+    "paying_users"
+   ],
+   "rows": [
+    [
+     250
+    ]
+   ],
+   "retrieved": [
+    "M19",
+    "M02",
+    "M11",
+    "M12",
+    "M14",
+    "M03",
+    "M10"
+   ],
+   "fixes": []
+  },
+  {
+   "qid": "A06v",
+   "type": "단순 조회",
+   "phrasing": "casual",
+   "question": "9월에 한 번이라도 결제한 사람 몇 명?",
+   "expected_behavior": "answer",
+   "metrics": "M11",
+   "gold_sql": "A06",
+   "expected": "answer",
+   "action": "sql",
+   "sql": "SELECT COUNT(DISTINCT user_id) AS paying_users FROM payments WHERE paid_at >= '2026-09-01' AND paid_at < '2026-10-01'",
+   "message": "",
+   "error": null,
+   "correct": true,
+   "usage": {
+    "input": 1116,
+    "output": 82,
+    "cache_read": 2825,
+    "cache_write": 0
+   },
+   "cost_usd": 0.0033345,
+   "total_sec": 1.0585040000005392,
+   "columns": [
+    "paying_users"
+   ],
+   "rows": [
+    [
+     250
+    ]
+   ],
+   "retrieved": [
+    "M19",
+    "M04",
+    "M18",
+    "M03",
+    "M11",
+    "M12",
+    "M14"
+   ],
+   "fixes": []
+  },
+  {
+   "qid": "B01",
+   "type": "조건·집계",
+   "phrasing": "formal",
+   "question": "9월 플랫폼별 ARPPU 비교해줘",
+   "expected_behavior": "answer",
+   "metrics": "M14",
+   "gold_sql": "B01",
+   "expected": "answer",
+   "action": "sql",
+   "sql": "SELECT u.platform, SUM(p.amount_krw) AS revenue_krw, COUNT(DISTINCT p.user_id) AS paying_users, ROUND(SUM(p.amount_krw) / COUNT(DISTINCT p.user_id)) AS arppu_krw FROM payments p JOIN users u ON u.user_id = p.user_id WHERE p.paid_at >= '2026-09-01' AND p.paid_at < '2026-10-01' GROUP BY u.platform ORDER BY u.platform",
+   "message": "9월 데이터는 9/28까지만 있어 부분 월 기준입니다. ARPPU는 9월 결제 유저 1인당 평균 매출(총 결제액 / 결제 유저 수)이며, 플랫폼은 가입 플랫폼 기준입니다.",
+   "error": null,
+   "correct": true,
+   "usage": {
+    "input": 862,
+    "output": 504,
+    "cache_read": 2825,
+    "cache_write": 0
+   },
+   "cost_usd": 0.0070465,
+   "total_sec": 4.011297699995339,
+   "columns": [
+    "platform",
+    "revenue_krw",
+    "paying_users",
+    "arppu_krw"
+   ],
+   "rows": [
+    [
+     "android",
+     3542200.0,
+     112,
+     31627.0
+    ],
+    [
+     "ios",
+     5664900.0,
+     138,
+     41050.0
+    ]
+   ],
+   "retrieved": [
+    "M18",
+    "M14",
+    "X-LTV",
+    "M02",
+    "M03"
+   ],
+   "fixes": []
+  },
+  {
+   "qid": "B01v",
+   "type": "조건·집계",
+   "phrasing": "casual",
+   "question": "9월에 iOS랑 안드에서 결제한 사람들 1인당 얼마씩 썼는지 비교해줘",
+   "expected_behavior": "answer",
+   "metrics": "M14",
+   "gold_sql": "B01",
+   "expected": "answer",
+   "action": "sql",
+   "sql": "SELECT u.platform, SUM(p.amount_krw) AS total_revenue_krw, COUNT(DISTINCT p.user_id) AS paying_users, ROUND(SUM(p.amount_krw) / COUNT(DISTINCT p.user_id), 0) AS arppu_krw FROM payments p JOIN users u ON u.user_id = p.user_id WHERE p.paid_at >= '2026-09-01' AND p.paid_at < '2026-10-01' GROUP BY u.platform ORDER BY u.platform",
+   "message": "",
+   "error": null,
+   "correct": true,
+   "usage": {
+    "input": 1112,
+    "output": 387,
+    "cache_read": 2825,
+    "cache_write": 0
+   },
+   "cost_usd": 0.0063765,
+   "total_sec": 2.860024000001431,
+   "columns": [
+    "platform",
+    "total_revenue_krw",
+    "paying_users",
+    "arppu_krw"
+   ],
+   "rows": [
+    [
+     "android",
+     3542200.0,
+     112,
+     31627.0
+    ],
+    [
+     "ios",
+     5664900.0,
+     138,
+     41050.0
+    ]
+   ],
+   "retrieved": [
+    "M14",
+    "M19",
+    "M18",
+    "M13",
+    "M03",
+    "M11",
+    "M12"
+   ],
+   "fixes": []
+  },
+  {
+   "qid": "B02",
+   "type": "조건·집계",
+   "phrasing": "formal",
+   "question": "8월 국가별 결제율 보여줘",
+   "expected_behavior": "answer",
+   "metrics": "M12",
+   "gold_sql": "B02",
+   "expected": "answer",
+   "action": "sql",
+   "sql": "WITH a AS (SELECT u.country, COUNT(DISTINCT s.user_id) AS active_users FROM sessions s JOIN users u ON u.user_id = s.user_id WHERE s.start_at >= '2026-08-01' AND s.start_at < '2026-09-01' GROUP BY u.country), p AS (SELECT u.country, COUNT(DISTINCT py.user_id) AS paying_users FROM payments py JOIN users u ON u.user_id = py.user_id WHERE py.paid_at >= '2026-08-01' AND py.paid_at < '2026-09-01' GROUP BY u.country) SELECT a.country, a.active_users, COALESCE(p.paying_users, 0) AS paying_users, ROUND(COALESCE(p.paying_users, 0) / a.active_users * 100, 2) AS pur_pct FROM a LEFT JOIN p ON p.country = a.country ORDER BY a.country",
+   "message": "",
+   "error": null,
+   "correct": true,
+   "usage": {
+    "input": 873,
+    "output": 789,
+    "cache_read": 2825,
+    "cache_write": 0
+   },
+   "cost_usd": 0.0099185,
+   "total_sec": 6.113616200003889,
+   "columns": [
+    "country",
+    "active_users",
+    "paying_users",
+    "pur_pct"
+   ],
+   "rows": [
+    [
+     "JP",
+     780,
+     78,
+     10.0
+    ],
+    [
+     "KR",
+     2158,
+     166,
+     7.69
+    ],
+    [
+     "TW",
+     572,
+     48,
+     8.39
+    ],
+    [
+     "US",
+     376,
+     31,
+     8.24
+    ]
+   ],
+   "retrieved": [
+    "M19",
+    "M12",
+    "X-ROAS",
+    "M02",
+    "M11",
+    "M14",
+    "M03"
+   ],
+   "fixes": []
+  },
+  {
+   "qid": "B03",
+   "type": "조건·집계",
+   "phrasing": "formal",
+   "question": "7월 가입자의 유입 채널별 D7 리텐션은?",
+   "expected_behavior": "answer",
+   "metrics": "M07",
+   "gold_sql": "B03",
+   "expected": "answer",
+   "action": "sql",
+   "sql": "SELECT u.channel, COUNT(*) AS cohort_users, SUM(EXISTS (SELECT 1 FROM sessions s WHERE s.user_id = u.user_id AND s.start_at >= DATE_ADD(DATE(u.signup_at), INTERVAL 7 DAY) AND s.start_at < DATE_ADD(DATE(u.signup_at), INTERVAL 8 DAY))) AS d7_users, ROUND(100 * SUM(EXISTS (SELECT 1 FROM sessions s WHERE s.user_id = u.user_id AND s.start_at >= DATE_ADD(DATE(u.signup_at), INTERVAL 7 DAY) AND s.start_at < DATE_ADD(DATE(u.signup_at), INTERVAL 8 DAY))) / COUNT(*), 2) AS d7_retention_pct FROM users u WHERE u.signup_at >= '2026-07-01' AND u.signup_at < '2026-08-01' GROUP BY u.channel ORDER BY u.channel",
+   "message": "",
+   "error": null,
+   "correct": true,
+   "usage": {
+    "input": 900,
+    "output": 801,
+    "cache_read": 2825,
+    "cache_write": 0
+   },
+   "cost_usd": 0.0100925,
+   "total_sec": 5.357901299998048,
+   "columns": [
+    "channel",
+    "cohort_users",
+    "d7_users",
+    "d7_retention_pct"
+   ],
+   "rows": [
+    [
+     "organic",
+     1728,
+     510.0,
+     29.51
+    ],
+    [
+     "ads",
+     2608,
+     382.0,
+     14.65
+    ],
+    [
+     "event",
+     899,
+     207.0,
+     23.03
+    ]
+   ],
+   "retrieved": [
+    "X-ROAS",
+    "M07",
+    "M08",
+    "M06",
+    "M04",
+    "X-NPS·만족도",
+    "M05"
+   ],
+   "fixes": []
+  },
+  {
+   "qid": "B03v",
+   "type": "조건·집계",
+   "phrasing": "casual",
+   "question": "7월에 가입한 사람들, 어디서 왔는지별로 가입 7일째에 몇 % 남아있어?",
+   "expected_behavior": "answer",
+   "metrics": "M07",
+   "gold_sql": "B03",
+   "expected": "answer",
+   "action": "sql",
+   "sql": "SELECT u.channel, COUNT(*) AS cohort_users, SUM(EXISTS (SELECT 1 FROM sessions s WHERE s.user_id = u.user_id AND s.start_at >= DATE_ADD(DATE(u.signup_at), INTERVAL 7 DAY) AND s.start_at < DATE_ADD(DATE(u.signup_at), INTERVAL 8 DAY))) AS d7_retained_users, ROUND(100 * SUM(EXISTS (SELECT 1 FROM sessions s WHERE s.user_id = u.user_id AND s.start_at >= DATE_ADD(DATE(u.signup_at), INTERVAL 7 DAY) AND s.start_at < DATE_ADD(DATE(u.signup_at), INTERVAL 8 DAY))) / COUNT(*), 2) AS d7_retention_pct FROM users u WHERE u.signup_at >= '2026-07-01' AND u.signup_at < '2026-08-01' GROUP BY u.channel ORDER BY u.channel",
+   "message": "",
+   "error": null,
+   "correct": true,
+   "usage": {
+    "input": 1274,
+    "output": 851,
+    "cache_read": 2825,
+    "cache_write": 0
+   },
+   "cost_usd": 0.0113405,
+   "total_sec": 6.00404780000099,
+   "columns": [
+    "channel",
+    "cohort_users",
+    "d7_retained_users",
+    "d7_retention_pct"
+   ],
+   "rows": [
+    [
+     "organic",
+     1728,
+     510.0,
+     29.51
+    ],
+    [
+     "ads",
+     2608,
+     382.0,
+     14.65
+    ],
+    [
+     "event",
+     899,
+     207.0,
+     23.03
+    ]
+   ],
+   "retrieved": [
+    "M07",
+    "M18",
+    "M04",
+    "M15",
+    "M06",
+    "M16",
+    "M05"
+   ],
+   "fixes": []
+  },
+  {
+   "qid": "B04",
+   "type": "조건·집계",
+   "phrasing": "formal",
+   "question": "9월 일별 평균 세션 시간 추이 보여줘",
+   "expected_behavior": "answer",
+   "metrics": "M09",
+   "gold_sql": "B04",
+   "expected": "answer",
+   "action": "sql",
+   "sql": "SELECT DATE(start_at) AS session_date, AVG(TIMESTAMPDIFF(SECOND, start_at, end_at)) / 60 AS avg_session_minutes FROM sessions WHERE start_at >= '2026-09-01' AND start_at < '2026-10-01' GROUP BY DATE(start_at) ORDER BY session_date",
+   "message": "",
+   "error": null,
+   "correct": true,
+   "usage": {
+    "input": 866,
+    "output": 275,
+    "cache_read": 2825,
+    "cache_write": 0
+   },
+   "cost_usd": 0.0047645,
+   "total_sec": 2.154278999994858,
+   "columns": [
+    "session_date",
+    "avg_session_minutes"
+   ],
+   "rows": [
+    [
+     "2026-09-01",
+     15.57911072
+    ],
+    [
+     "2026-09-02",
+     15.53616425
+    ],
+    [
+     "2026-09-03",
+     15.58829448
+    ],
+    [
+     "2026-09-04",
+     16.10642372
+    ],
+    [
+     "2026-09-05",
+     15.16295983
+    ],
+    [
+     "2026-09-06",
+     15.89927372
+    ],
+    [
+     "2026-09-07",
+     15.55394869
+    ],
+    [
+     "2026-09-08",
+     15.46700701
+    ],
+    [
+     "2026-09-09",
+     15.44604571
+    ],
+    [
+     "2026-09-10",
+     15.38937888
+    ],
+    [
+     "2026-09-11",
+     15.84837165
+    ],
+    [
+     "2026-09-12",
+     15.51630513
+    ],
+    [
+     "2026-09-13",
+     15.21552156
+    ],
+    [
+     "2026-09-14",
+     15.42051131
+    ],
+    [
+     "2026-09-15",
+     15.80745348
+    ],
+    [
+     "2026-09-16",
+     15.65641946
+    ],
+    [
+     "2026-09-17",
+     15.43918865
+    ],
+    [
+     "2026-09-18",
+     15.53706236
+    ],
+    [
+     "2026-09-19",
+     15.60357207
+    ],
+    [
+     "2026-09-20",
+     15.56228306
+    ],
+    [
+     "2026-09-21",
+     16.02881582
+    ],
+    [
+     "2026-09-22",
+     15.13783784
+    ],
+    [
+     "2026-09-23",
+     15.77790426
+    ],
+    [
+     "2026-09-24",
+     15.6764555
+    ],
+    [
+     "2026-09-25",
+     15.65252354
+    ],
+    [
+     "2026-09-26",
+     15.9038913
+    ],
+    [
+     "2026-09-27",
+     15.50506218
+    ],
+    [
+     "2026-09-28",
+     16.03018959
+    ]
+   ],
+   "retrieved": [
+    "M09",
+    "M02",
+    "M14",
+    "M03",
+    "M13",
+    "M12",
+    "M07"
+   ],
+   "fixes": []
+  },
+  {
+   "qid": "B04v",
+   "type": "조건·집계",
+   "phrasing": "casual",
+   "question": "9월에 한 번 접속하면 평균 몇 분씩 했는지 날짜별로 보여줘",
+   "expected_behavior": "answer",
+   "metrics": "M09",
+   "gold_sql": "B04",
+   "expected": "answer",
+   "action": "sql",
+   "sql": "SELECT DATE(start_at) AS session_date, ROUND(AVG(TIMESTAMPDIFF(SECOND, start_at, end_at)) / 60, 2) AS avg_session_minutes FROM sessions WHERE start_at >= '2026-09-01' AND start_at < '2026-10-01' GROUP BY DATE(start_at) ORDER BY session_date",
+   "message": "",
+   "error": null,
+   "correct": true,
+   "usage": {
+    "input": 969,
+    "output": 384,
+    "cache_read": 2825,
+    "cache_write": 0
+   },
+   "cost_usd": 0.0060605,
+   "total_sec": 3.3203613000005134,
+   "columns": [
+    "session_date",
+    "avg_session_minutes"
+   ],
+   "rows": [
+    [
+     "2026-09-01",
+     15.58
+    ],
+    [
+     "2026-09-02",
+     15.54
+    ],
+    [
+     "2026-09-03",
+     15.59
+    ],
+    [
+     "2026-09-04",
+     16.11
+    ],
+    [
+     "2026-09-05",
+     15.16
+    ],
+    [
+     "2026-09-06",
+     15.9
+    ],
+    [
+     "2026-09-07",
+     15.55
+    ],
+    [
+     "2026-09-08",
+     15.47
+    ],
+    [
+     "2026-09-09",
+     15.45
+    ],
+    [
+     "2026-09-10",
+     15.39
+    ],
+    [
+     "2026-09-11",
+     15.85
+    ],
+    [
+     "2026-09-12",
+     15.52
+    ],
+    [
+     "2026-09-13",
+     15.22
+    ],
+    [
+     "2026-09-14",
+     15.42
+    ],
+    [
+     "2026-09-15",
+     15.81
+    ],
+    [
+     "2026-09-16",
+     15.66
+    ],
+    [
+     "2026-09-17",
+     15.44
+    ],
+    [
+     "2026-09-18",
+     15.54
+    ],
+    [
+     "2026-09-19",
+     15.6
+    ],
+    [
+     "2026-09-20",
+     15.56
+    ],
+    [
+     "2026-09-21",
+     16.03
+    ],
+    [
+     "2026-09-22",
+     15.14
+    ],
+    [
+     "2026-09-23",
+     15.78
+    ],
+    [
+     "2026-09-24",
+     15.68
+    ],
+    [
+     "2026-09-25",
+     15.65
+    ],
+    [
+     "2026-09-26",
+     15.9
+    ],
+    [
+     "2026-09-27",
+     15.51
+    ],
+    [
+     "2026-09-28",
+     16.03
+    ]
+   ],
+   "retrieved": [
+    "M05",
+    "M03",
+    "M01",
+    "M04",
+    "M09",
+    "M14",
+    "M13"
+   ],
+   "fixes": []
+  },
+  {
+   "qid": "B05",
+   "type": "조건·집계",
+   "phrasing": "formal",
+   "question": "전체 기간 상품 카테고리별 매출 비중은?",
+   "expected_behavior": "answer",
+   "metrics": "M10",
+   "gold_sql": "B05",
+   "expected": "answer",
+   "action": "sql",
+   "sql": "SELECT pr.category AS category, SUM(p.amount_krw) AS revenue_krw, ROUND(SUM(p.amount_krw) * 100.0 / SUM(SUM(p.amount_krw)) OVER (), 2) AS revenue_share_pct FROM payments p JOIN products pr ON p.product_id = pr.product_id GROUP BY pr.category ORDER BY revenue_krw DESC",
+   "message": "",
+   "error": null,
+   "correct": true,
+   "usage": {
+    "input": 772,
+    "output": 163,
+    "cache_read": 2825,
+    "cache_write": 0
+   },
+   "cost_usd": 0.0034565,
+   "total_sec": 2.1174252000055276,
+   "columns": [
+    "category",
+    "revenue_krw",
+    "revenue_share_pct"
+   ],
+   "rows": [
+    [
+     "currency",
+     19798100.0,
+     59.01
+    ],
+    [
+     "package",
+     11006220.0,
+     32.81
+    ],
+    [
+     "pass",
+     2745600.0,
+     8.18
+    ]
+   ],
+   "retrieved": [
+    "M10",
+    "M13",
+    "M14",
+    "X-LTV",
+    "M12",
+    "M17",
+    "M16"
+   ],
+   "fixes": []
+  },
+  {
+   "qid": "B06",
+   "type": "조건·집계",
+   "phrasing": "formal",
+   "question": "9월 1일 기준 휴면 유저 수는?",
+   "expected_behavior": "answer",
+   "metrics": "M20",
+   "gold_sql": "B06",
+   "expected": "answer",
+   "action": "sql",
+   "sql": "SELECT COUNT(*) AS dormant_users FROM (SELECT user_id FROM sessions WHERE start_at < '2026-09-01' GROUP BY user_id HAVING MAX(start_at) < DATE_SUB('2026-09-01', INTERVAL 14 DAY)) t",
+   "message": "기준일을 2026-09-01로 보고 계산했습니다. 9월 1일 이전에 1회 이상 접속했고, 마지막 접속이 2026-08-18 이전인 유저(직전 14일간 접속 없음)를 휴면 유저로 집계합니다.",
+   "error": null,
+   "correct": true,
+   "usage": {
+    "input": 1014,
+    "output": 615,
+    "cache_read": 2825,
+    "cache_write": 0
+   },
+   "cost_usd": 0.0084605,
+   "total_sec": 4.4633969999995315,
+   "columns": [
+    "dormant_users"
+   ],
+   "rows": [
+    [
+     6143
+    ]
+   ],
+   "retrieved": [
+    "M20",
+    "M02",
+    "M03",
+    "M01",
+    "X-이탈 예측 점수",
+    "M06",
+    "M07"
+   ],
+   "fixes": []
+  },
+  {
+   "qid": "C01",
+   "type": "조인·기간 비교",
+   "phrasing": "formal",
+   "question": "v1.3 패치 전후 2주 신규 가입자의 튜토리얼 완료율 비교해줘",
+   "expected_behavior": "answer",
+   "metrics": "M15",
+   "gold_sql": "C01",
+   "expected": "answer",
+   "action": "sql",
+   "sql": "WITH p AS (SELECT release_date FROM patches WHERE version = 'v1.3') SELECT CASE WHEN DATE(u.signup_at) < p.release_date THEN '패치 전 2주' ELSE '패치 후 2주' END AS period, COUNT(*) AS signup_users, COUNT(t.user_id) AS completed_users, ROUND(COUNT(t.user_id) / COUNT(*), 4) AS completion_rate FROM users u JOIN p ON DATE(u.signup_at) >= DATE_SUB(p.release_date, INTERVAL 14 DAY) AND DATE(u.signup_at) < DATE_ADD(p.release_date, INTERVAL 14 DAY) LEFT JOIN tutorial_steps t ON t.user_id = u.user_id AND t.step_no = 5 GROUP BY period ORDER BY MIN(u.signup_at)",
+   "message": "v1.3 배포일을 기준으로 패치 전 14일(배포일 직전까지)과 패치 후 14일(배포일 포함)에 가입한 유저의 튜토리얼 완료율(M15)을 비교합니다.",
+   "error": null,
+   "correct": true,
+   "usage": {
+    "input": 1230,
+    "output": 1054,
+    "cache_read": 2825,
+    "cache_write": 0
+   },
+   "cost_usd": 0.0132825,
+   "total_sec": 7.6583180000016,
+   "columns": [
+    "period",
+    "signup_users",
+    "completed_users",
+    "completion_rate"
+   ],
+   "rows": [
+    [
+     "패치 전 2주",
+     760,
+     395,
+     0.5197
+    ],
+    [
+     "패치 후 2주",
+     570,
+     365,
+     0.6404
+    ]
+   ],
+   "retrieved": [
+    "M15",
+    "M16",
+    "M04",
+    "X-캐릭터 레벨",
+    "M02",
+    "M05",
+    "M18"
+   ],
+   "fixes": []
+  },
+  {
+   "qid": "C01v",
+   "type": "조인·기간 비교",
+   "phrasing": "casual",
+   "question": "1.3 패치하고 튜토리얼 끝까지 하는 신규 비율 좀 올랐어? 패치 전후 2주씩 비교해줘",
+   "expected_behavior": "answer",
+   "metrics": "M15",
+   "gold_sql": "C01",
+   "expected": "answer",
+   "action": "sql",
+   "sql": "SELECT t.period, COUNT(*) AS signup_users, SUM(t.done) AS completed_users, ROUND(SUM(t.done) / COUNT(*) * 100, 2) AS completion_rate_pct FROM (SELECT u.user_id, CASE WHEN u.signup_at < p.release_date THEN '1_패치 전 2주' ELSE '2_패치 후 2주' END AS period, CASE WHEN EXISTS (SELECT 1 FROM tutorial_steps ts WHERE ts.user_id = u.user_id AND ts.step_no = 5) THEN 1 ELSE 0 END AS done FROM users u JOIN patches p ON p.version = 'v1.3' WHERE u.signup_at >= DATE_SUB(p.release_date, INTERVAL 14 DAY) AND u.signup_at < DATE_ADD(p.release_date, INTERVAL 14 DAY)) t GROUP BY t.period ORDER BY t.period",
+   "message": "",
+   "error": null,
+   "correct": true,
+   "usage": {
+    "input": 1236,
+    "output": 992,
+    "cache_read": 2825,
+    "cache_write": 0
+   },
+   "cost_usd": 0.0126745,
+   "total_sec": 7.604226299998118,
+   "columns": [
+    "period",
+    "signup_users",
+    "completed_users",
+    "completion_rate_pct"
+   ],
+   "rows": [
+    [
+     "1_패치 전 2주",
+     760,
+     395.0,
+     51.97
+    ],
+    [
+     "2_패치 후 2주",
+     570,
+     365.0,
+     64.04
+    ]
+   ],
+   "retrieved": [
+    "M16",
+    "M15",
+    "X-캐릭터 레벨",
+    "M05",
+    "M18",
+    "M19",
+    "M02"
+   ],
+   "fixes": []
+  },
+  {
+   "qid": "C02",
+   "type": "조인·기간 비교",
+   "phrasing": "formal",
+   "question": "여름 이벤트 기간 DAU를 직전 2주와 비교해줘",
+   "expected_behavior": "answer",
+   "metrics": "M01",
+   "gold_sql": "C02",
+   "expected": "answer",
+   "action": "sql",
+   "sql": "WITH ev AS (SELECT event_id, event_name, start_date, end_date FROM events WHERE event_name LIKE '%여름%'), daily AS (SELECT DATE(start_at) AS d, COUNT(DISTINCT user_id) AS dau FROM sessions GROUP BY DATE(start_at)) SELECT ev.event_id, ev.event_name, ev.start_date, ev.end_date, ROUND(AVG(CASE WHEN dl.d BETWEEN ev.start_date AND ev.end_date THEN dl.dau END), 1) AS event_avg_dau, COUNT(CASE WHEN dl.d BETWEEN ev.start_date AND ev.end_date THEN 1 END) AS event_days, ROUND(AVG(CASE WHEN dl.d BETWEEN DATE_SUB(ev.start_date, INTERVAL 14 DAY) AND DATE_SUB(ev.start_date, INTERVAL 1 DAY) THEN dl.dau END), 1) AS prev_2w_avg_dau, COUNT(CASE WHEN dl.d BETWEEN DATE_SUB(ev.start_date, INTERVAL 14 DAY) AND DATE_SUB(ev.start_date, INTERVAL 1 DAY) THEN 1 END) AS prev_2w_days, ROUND(AVG(CASE WHEN dl.d BETWEEN ev.start_date AND ev.end_date THEN dl.dau END) / NULLIF(AVG(CASE WHEN dl.d BETWEEN DATE_SUB(ev.start_date, INTERVAL 14 DAY) AND DATE_SUB(ev.start_date, INTERVAL 1 DAY) THEN dl.dau END), 0) - 1, 4) AS change_rate FROM ev JOIN daily dl ON dl.d BETWEEN DATE_SUB(ev.start_date, INTERVAL 14 DAY) AND ev.end_date GROUP BY ev.event_id, ev.event_name, ev.start_date, ev.end_date ORDER BY ev.start_date",
+   "message": "",
+   "error": null,
+   "correct": true,
+   "usage": {
+    "input": 1274,
+    "output": 1507,
+    "cache_read": 2825,
+    "cache_write": 0
+   },
+   "cost_usd": 0.0179005,
+   "total_sec": 9.09236509999755,
+   "columns": [
+    "event_id",
+    "event_name",
+    "start_date",
+    "end_date",
+    "event_avg_dau",
+    "event_days",
+    "prev_2w_avg_dau",
+    "prev_2w_days",
+    "change_rate"
+   ],
+   "rows": [
+    [
+     1,
+     "여름 이벤트",
+     "2026-08-01",
+     "2026-08-14",
+     1368.0,
+     14,
+     1116.4,
+     14,
+     0.2254
+    ]
+   ],
+   "retrieved": [
+    "M17",
+    "M18",
+    "M19",
+    "M16",
+    "M01",
+    "M20",
+    "M03"
+   ],
+   "fixes": []
+  },
+  {
+   "qid": "C02v",
+   "type": "조인·기간 비교",
+   "phrasing": "casual",
+   "question": "여름 이벤트 때 하루 접속자 늘었어? 이벤트 직전 2주랑 비교해서",
+   "expected_behavior": "answer",
+   "metrics": "M01",
+   "gold_sql": "C02",
+   "expected": "answer",
+   "action": "sql",
+   "sql": "WITH ev AS (SELECT event_id, event_name, start_date, end_date FROM events WHERE event_name LIKE '%여름%'), daily AS (SELECT DATE(start_at) AS d, COUNT(DISTINCT user_id) AS dau FROM sessions GROUP BY DATE(start_at)) SELECT e.event_id, e.event_name, e.start_date, e.end_date, ROUND(AVG(CASE WHEN d.d BETWEEN DATE_SUB(e.start_date, INTERVAL 14 DAY) AND DATE_SUB(e.start_date, INTERVAL 1 DAY) THEN d.dau END), 1) AS pre_2weeks_avg_dau, SUM(d.d BETWEEN DATE_SUB(e.start_date, INTERVAL 14 DAY) AND DATE_SUB(e.start_date, INTERVAL 1 DAY)) AS pre_days, ROUND(AVG(CASE WHEN d.d BETWEEN e.start_date AND e.end_date THEN d.dau END), 1) AS event_avg_dau, SUM(d.d BETWEEN e.start_date AND e.end_date) AS event_days, ROUND((AVG(CASE WHEN d.d BETWEEN e.start_date AND e.end_date THEN d.dau END) / AVG(CASE WHEN d.d BETWEEN DATE_SUB(e.start_date, INTERVAL 14 DAY) AND DATE_SUB(e.start_date, INTERVAL 1 DAY) THEN d.dau END) - 1) * 100, 1) AS change_pct FROM ev e JOIN daily d ON d.d BETWEEN DATE_SUB(e.start_date, INTERVAL 14 DAY) AND e.end_date GROUP BY e.event_id, e.event_name, e.start_date, e.end_date ORDER BY e.start_date",
+   "message": "",
+   "error": null,
+   "correct": true,
+   "usage": {
+    "input": 1278,
+    "output": 1313,
+    "cache_read": 2825,
+    "cache_write": 0
+   },
+   "cost_usd": 0.0159685,
+   "total_sec": 8.661166600002616,
+   "columns": [
+    "event_id",
+    "event_name",
+    "start_date",
+    "end_date",
+    "pre_2weeks_avg_dau",
+    "pre_days",
+    "event_avg_dau",
+    "event_days",
+    "change_pct"
+   ],
+   "rows": [
+    [
+     1,
+     "여름 이벤트",
+     "2026-08-01",
+     "2026-08-14",
+     1116.4,
+     14.0,
+     1368.0,
+     14.0,
+     22.5
+    ]
+   ],
+   "retrieved": [
+    "M17",
+    "M18",
+    "M19",
+    "M20",
+    "M05",
+    "M02",
+    "M01"
+   ],
+   "fixes": []
+  },
+  {
+   "qid": "C03",
+   "type": "조인·기간 비교",
+   "phrasing": "formal",
+   "question": "여름 이벤트 기간에 참여자와 비참여자의 ARPPU 차이는?",
+   "expected_behavior": "answer",
+   "metrics": "M14;M17",
+   "gold_sql": "C03",
+   "expected": "answer",
+   "action": "sql",
+   "sql": "SELECT e.event_id, e.event_name, CASE WHEN ep.user_id IS NOT NULL THEN '참여' ELSE '비참여' END AS grp, COUNT(DISTINCT p.user_id) AS paying_users, SUM(p.amount_krw) AS revenue_krw, ROUND(SUM(p.amount_krw) / COUNT(DISTINCT p.user_id), 0) AS arppu_krw FROM events e JOIN payments p ON p.paid_at >= e.start_date AND p.paid_at < DATE_ADD(e.end_date, INTERVAL 1 DAY) LEFT JOIN event_participation ep ON ep.event_id = e.event_id AND ep.user_id = p.user_id WHERE e.event_name LIKE '%여름%' GROUP BY e.event_id, e.event_name, grp ORDER BY e.event_id, grp",
+   "message": "",
+   "error": null,
+   "correct": true,
+   "usage": {
+    "input": 1081,
+    "output": 992,
+    "cache_read": 2825,
+    "cache_write": 0
+   },
+   "cost_usd": 0.0123645,
+   "total_sec": 6.573050699997111,
+   "columns": [
+    "event_id",
+    "event_name",
+    "grp",
+    "paying_users",
+    "revenue_krw",
+    "arppu_krw"
+   ],
+   "rows": [
+    [
+     1,
+     "여름 이벤트",
+     "비참여",
+     73,
+     1936330.0,
+     26525.0
+    ],
+    [
+     1,
+     "여름 이벤트",
+     "참여",
+     175,
+     7718690.0,
+     44107.0
+    ]
+   ],
+   "retrieved": [
+    "M17",
+    "M18",
+    "M04",
+    "M14",
+    "X-LTV",
+    "M05",
+    "M12"
+   ],
+   "fixes": []
+  },
+  {
+   "qid": "C03v",
+   "type": "조인·기간 비교",
+   "phrasing": "casual",
+   "question": "여름 이벤트 기간에 참여한 사람이랑 안 한 사람, 결제한 사람 1인당 쓴 돈 얼마나 차이 나?",
+   "expected_behavior": "answer",
+   "metrics": "M14;M17",
+   "gold_sql": "C03",
+   "expected": "answer",
+   "action": "sql",
+   "sql": "SELECT e.event_id, e.event_name, CASE WHEN ep.user_id IS NULL THEN '비참여' ELSE '참여' END AS grp, COUNT(DISTINCT p.user_id) AS paying_users, SUM(p.amount_krw) AS revenue_krw, ROUND(SUM(p.amount_krw) / COUNT(DISTINCT p.user_id)) AS arppu_krw FROM events e JOIN payments p ON p.paid_at >= e.start_date AND p.paid_at < DATE_ADD(e.end_date, INTERVAL 1 DAY) LEFT JOIN event_participation ep ON ep.event_id = e.event_id AND ep.user_id = p.user_id WHERE e.event_name LIKE '%여름%' GROUP BY e.event_id, e.event_name, grp ORDER BY e.event_id, grp",
+   "message": "",
+   "error": null,
+   "correct": true,
+   "usage": {
+    "input": 1068,
+    "output": 1203,
+    "cache_read": 2825,
+    "cache_write": 0
+   },
+   "cost_usd": 0.0144485,
+   "total_sec": 8.29882109999744,
+   "columns": [
+    "event_id",
+    "event_name",
+    "grp",
+    "paying_users",
+    "revenue_krw",
+    "arppu_krw"
+   ],
+   "rows": [
+    [
+     1,
+     "여름 이벤트",
+     "비참여",
+     73,
+     1936330.0,
+     26525.0
+    ],
+    [
+     1,
+     "여름 이벤트",
+     "참여",
+     175,
+     7718690.0,
+     44107.0
+    ]
+   ],
+   "retrieved": [
+    "M17",
+    "M18",
+    "M04",
+    "M19",
+    "M14",
+    "M13",
+    "M11"
+   ],
+   "fixes": []
+  },
+  {
+   "qid": "C04",
+   "type": "조인·기간 비교",
+   "phrasing": "formal",
+   "question": "추석 이벤트 기간 재화 상품 일평균 매출을 직전 2주와 비교해줘",
+   "expected_behavior": "answer",
+   "metrics": "M10",
+   "gold_sql": "C04",
+   "expected": "answer",
+   "action": "sql",
+   "sql": "WITH ev AS (SELECT event_id, event_name, start_date, LEAST(end_date, '2026-09-28') AS end_date FROM events WHERE event_name LIKE '%추석%'), periods AS (SELECT event_id, event_name, '이벤트 기간' AS period, start_date AS s, end_date AS e FROM ev UNION ALL SELECT event_id, event_name, '직전 2주', DATE_SUB(start_date, INTERVAL 14 DAY), DATE_SUB(start_date, INTERVAL 1 DAY) FROM ev) SELECT p.event_name, p.period, p.s AS period_start, p.e AS period_end, DATEDIFF(p.e, p.s) + 1 AS days, COALESCE(SUM(pay.amount_krw), 0) AS revenue_krw, COALESCE(SUM(pay.amount_krw), 0) / (DATEDIFF(p.e, p.s) + 1) AS daily_avg_revenue_krw FROM periods p LEFT JOIN (SELECT py.paid_at, py.amount_krw FROM payments py JOIN products pr ON pr.product_id = py.product_id WHERE pr.category = 'currency') pay ON pay.paid_at >= p.s AND pay.paid_at < DATE_ADD(p.e, INTERVAL 1 DAY) GROUP BY p.event_id, p.event_name, p.period, p.s, p.e ORDER BY p.event_id, p.s",
+   "message": "",
+   "error": null,
+   "correct": true,
+   "usage": {
+    "input": 994,
+    "output": 1343,
+    "cache_read": 2825,
+    "cache_write": 0
+   },
+   "cost_usd": 0.0157005,
+   "total_sec": 9.077811700000893,
+   "columns": [
+    "event_name",
+    "period",
+    "period_start",
+    "period_end",
+    "days",
+    "revenue_krw",
+    "daily_avg_revenue_krw"
+   ],
+   "rows": [
+    [
+     "추석 이벤트",
+     "직전 2주",
+     "2026-09-07",
+     "2026-09-20",
+     14,
+     3117300.0,
+     222664.2857
+    ],
+    [
+     "추석 이벤트",
+     "이벤트 기간",
+     "2026-09-21",
+     "2026-09-28",
+     8,
+     2421900.0,
+     302737.5
+    ]
+   ],
+   "retrieved": [
+    "M17",
+    "M18",
+    "M10",
+    "M13",
+    "M14",
+    "M19",
+    "M09"
+   ],
+   "fixes": []
+  },
+  {
+   "qid": "C05",
+   "type": "조인·기간 비교",
+   "phrasing": "formal",
+   "question": "7월 가입자와 8월 가입자의 D1·D7 리텐션 비교해줘",
+   "expected_behavior": "answer",
+   "metrics": "M06;M07",
+   "gold_sql": "C05",
+   "expected": "answer",
+   "action": "sql",
+   "sql": "SELECT DATE_FORMAT(u.signup_at, '%Y-%m') AS signup_month, COUNT(*) AS cohort_users, ROUND(100 * AVG(EXISTS (SELECT 1 FROM sessions s WHERE s.user_id = u.user_id AND s.start_at >= DATE_ADD(DATE(u.signup_at), INTERVAL 1 DAY) AND s.start_at < DATE_ADD(DATE(u.signup_at), INTERVAL 2 DAY))), 2) AS d1_retention_pct, ROUND(100 * AVG(EXISTS (SELECT 1 FROM sessions s WHERE s.user_id = u.user_id AND s.start_at >= DATE_ADD(DATE(u.signup_at), INTERVAL 7 DAY) AND s.start_at < DATE_ADD(DATE(u.signup_at), INTERVAL 8 DAY))), 2) AS d7_retention_pct FROM users u WHERE u.signup_at >= '2026-07-01' AND u.signup_at < '2026-09-01' GROUP BY DATE_FORMAT(u.signup_at, '%Y-%m') ORDER BY signup_month",
+   "message": "",
+   "error": null,
+   "correct": true,
+   "usage": {
+    "input": 1246,
+    "output": 1029,
+    "cache_read": 2825,
+    "cache_write": 0
+   },
+   "cost_usd": 0.0130645,
+   "total_sec": 6.645935600005032,
+   "columns": [
+    "signup_month",
+    "cohort_users",
+    "d1_retention_pct",
+    "d7_retention_pct"
+   ],
+   "rows": [
+    [
+     "2026-07",
+     5235,
+     40.1,
+     20.99
+    ],
+    [
+     "2026-08",
+     1568,
+     41.52,
+     23.21
+    ]
+   ],
+   "retrieved": [
+    "M07",
+    "M08",
+    "M04",
+    "M06",
+    "M18",
+    "M05",
+    "M02"
+   ],
+   "fixes": []
+  },
+  {
+   "qid": "C05v",
+   "type": "조인·기간 비교",
+   "phrasing": "casual",
+   "question": "7월 가입자랑 8월 가입자 중에 가입 다음날이랑 7일째에 다시 들어온 비율 비교해줘",
+   "expected_behavior": "answer",
+   "metrics": "M06;M07",
+   "gold_sql": "C05",
+   "expected": "answer",
+   "action": "sql",
+   "sql": "SELECT DATE_FORMAT(u.signup_at, '%Y-%m') AS signup_month, COUNT(*) AS cohort_users, SUM(EXISTS (SELECT 1 FROM sessions s WHERE s.user_id = u.user_id AND DATE(s.start_at) = DATE_ADD(DATE(u.signup_at), INTERVAL 1 DAY))) AS d1_users, ROUND(100 * AVG(EXISTS (SELECT 1 FROM sessions s WHERE s.user_id = u.user_id AND DATE(s.start_at) = DATE_ADD(DATE(u.signup_at), INTERVAL 1 DAY))), 2) AS d1_retention_pct, SUM(EXISTS (SELECT 1 FROM sessions s WHERE s.user_id = u.user_id AND DATE(s.start_at) = DATE_ADD(DATE(u.signup_at), INTERVAL 7 DAY))) AS d7_users, ROUND(100 * AVG(EXISTS (SELECT 1 FROM sessions s WHERE s.user_id = u.user_id AND DATE(s.start_at) = DATE_ADD(DATE(u.signup_at), INTERVAL 7 DAY))), 2) AS d7_retention_pct FROM users u WHERE u.signup_at >= '2026-07-01' AND u.signup_at < '2026-09-01' GROUP BY DATE_FORMAT(u.signup_at, '%Y-%m') ORDER BY signup_month",
+   "message": "",
+   "error": null,
+   "correct": true,
+   "usage": {
+    "input": 1281,
+    "output": 1088,
+    "cache_read": 2825,
+    "cache_write": 0
+   },
+   "cost_usd": 0.0137245,
+   "total_sec": 6.569330099999206,
+   "columns": [
+    "signup_month",
+    "cohort_users",
+    "d1_users",
+    "d1_retention_pct",
+    "d7_users",
+    "d7_retention_pct"
+   ],
+   "rows": [
+    [
+     "2026-07",
+     5235,
+     2099.0,
+     40.1,
+     1099.0,
+     20.99
+    ],
+    [
+     "2026-08",
+     1568,
+     651.0,
+     41.52,
+     364.0,
+     23.21
+    ]
+   ],
+   "retrieved": [
+    "M07",
+    "M04",
+    "M18",
+    "M06",
+    "M16",
+    "M05",
+    "M15"
+   ],
+   "fixes": []
+  },
+  {
+   "qid": "C06",
+   "type": "조인·기간 비교",
+   "phrasing": "formal",
+   "question": "7월 가입자 중 여름 이벤트 참여자와 비참여자의 첫 결제 소요일 비교해줘",
+   "expected_behavior": "answer",
+   "metrics": "M18;M17",
+   "gold_sql": "C06",
+   "expected": "answer",
+   "action": "clarify",
+   "sql": "",
+   "message": "첫 결제 소요일을 이벤트 참여자와 비참여자로 비교하면 결과가 왜곡될 수 있어 비교 범위를 먼저 확인하고 싶습니다. 7월 가입자로 한정하면 6월에 가입한 사전예약자는 이미 제외되지만, 7월 안에서도 가입 시점에 따라 관찰 기간이 달라집니다. 7월 초에 가입한 유저는 결제까지 최대 약 90일을 볼 수 있지만, 7월 말에 가입한 유저는 그보다 짧습니다. 이벤트 참여 여부가 가입 시기와 연관되어 있으면 한쪽의 소요일이 구조적으로 짧게 나올 수 있습니다. 다음 중 어떤 방식으로 비교할까요? 1) 7월 가입자 전체를 그대로 비교(왜곡 가능성을 감안해서 보기), 2) 같은 가입 코호트로 좁혀서 비교(예: 7월 1~7일 가입자만, 또는 주 단위 가입 코호트별), 3) 가입 후 N일(예: 14일) 이내 첫 결제로 관찰 기간을 통일해서 비교. 또한 '여름 이벤트'에 해당하는 이벤트가 events 테이블의 어떤 이벤트인지(이벤트명 또는 ID), 그리고 평균과 중앙값 중 무엇을 볼지(둘 다 필요하면 알려주세요)도 알려주세요. 결제 유저만 대상으로 계산합니다.",
+   "error": null,
+   "correct": false,
+   "usage": {
+    "input": 1203,
+    "output": 841,
+    "cache_read": 2825,
+    "cache_write": 0
+   },
+   "cost_usd": 0.0110985,
+   "total_sec": 6.758957499994722,
+   "columns": null,
+   "rows": null,
+   "retrieved": [
+    "M18",
+    "M17",
+    "M07",
+    "M05",
+    "M04",
+    "M15",
+    "M19"
+   ],
+   "fixes": []
+  },
+  {
+   "qid": "D01",
+   "type": "모호 질문",
+   "phrasing": "casual",
+   "question": "8월 신규 유저 몇 명이야?",
+   "expected_behavior": "clarify(가입 기준 vs 첫 접속 기준)",
+   "metrics": "M04|M05",
+   "gold_sql": "",
+   "expected": "clarify",
+   "action": "clarify",
+   "sql": "",
+   "message": "'신규 유저'는 기준에 따라 값이 달라질 수 있어 확인이 필요합니다. 사전예약 가입자는 가입일이 6월이지만 첫 접속은 7월 이후라서 두 기준의 결과가 다릅니다. 어느 기준으로 집계할까요? 1) 가입 기준: 8월에 가입(signup_at)한 유저 수 2) 첫 접속 기준: 첫 세션 날짜가 8월인 유저 수",
+   "error": null,
+   "correct": true,
+   "usage": {
+    "input": 1061,
+    "output": 189,
+    "cache_read": 2825,
+    "cache_write": 0
+   },
+   "cost_usd": 0.0042945,
+   "total_sec": 1.8058178999999654,
+   "columns": null,
+   "rows": null,
+   "retrieved": [
+    "M04",
+    "M05",
+    "M02",
+    "M03",
+    "M13",
+    "M17",
+    "M20"
+   ],
+   "fixes": []
+  },
+  {
+   "qid": "D02",
+   "type": "모호 질문",
+   "phrasing": "casual",
+   "question": "요즘 리텐션 어때?",
+   "expected_behavior": "clarify(D1/D7/D30·기간)",
+   "metrics": "M06|M07|M08",
+   "gold_sql": "",
+   "expected": "clarify",
+   "action": "clarify",
+   "sql": "",
+   "message": "리텐션은 기준일에 따라 지표가 다릅니다. 어떤 리텐션을 보시겠어요? D1(가입 다음 날 접속), D7(7일 후 접속), D30(30일 후 접속) 중 선택해 주세요. 그리고 '요즘'은 최근 1주, 최근 2주, 이번 달 등 어느 가입 기간 코호트를 기준으로 볼지도 알려주시면 정확히 계산해 드릴게요.",
+   "error": null,
+   "correct": true,
+   "usage": {
+    "input": 586,
+    "output": 186,
+    "cache_read": 2825,
+    "cache_write": 0
+   },
+   "cost_usd": 0.0033145,
+   "total_sec": 1.8962172000028659,
+   "columns": null,
+   "rows": null,
+   "retrieved": [
+    "M08",
+    "M07",
+    "M06",
+    "X-NPS·만족도",
+    "X-ROAS"
+   ],
+   "fixes": []
+  },
+  {
+   "qid": "D03",
+   "type": "모호 질문",
+   "phrasing": "casual",
+   "question": "패치 이후 유저 반응 어때?",
+   "expected_behavior": "clarify(어떤 지표)",
+   "metrics": "-",
+   "gold_sql": "",
+   "expected": "clarify",
+   "action": "clarify",
+   "sql": "",
+   "message": "'유저 반응'은 정의된 지표가 아니라서 몇 가지 확인이 필요합니다. 1) 어느 패치(버전)를 말씀하시나요? 예: v1.3처럼 버전을 알려주시거나 '가장 최근 패치'로 지정해 주세요. 2) '반응'을 어떤 지표로 볼까요? 만족도 설문이나 리뷰 데이터는 없어서, 접속(DAU), 결제율(M12), ARPU(M13), 이벤트 참여율(M17) 같은 행동 지표로 패치 전후를 비교할 수 있습니다. 3) 비교 기간은 패치 전후 각각 며칠(예: 7일)로 할까요?",
+   "error": null,
+   "correct": true,
+   "usage": {
+    "input": 1041,
+    "output": 417,
+    "cache_read": 2825,
+    "cache_write": 0
+   },
+   "cost_usd": 0.0065345,
+   "total_sec": 3.405181399997673,
+   "columns": null,
+   "rows": null,
+   "retrieved": [
+    "M13",
+    "M17",
+    "M20",
+    "M01",
+    "M15",
+    "M05",
+    "M12"
+   ],
+   "fixes": []
+  },
+  {
+   "qid": "D04",
+   "type": "모호 질문",
+   "phrasing": "casual",
+   "question": "활성 유저 추이 보여줘",
+   "expected_behavior": "clarify(DAU/WAU/MAU)",
+   "metrics": "M01|M02|M03",
+   "gold_sql": "",
+   "expected": "clarify",
+   "action": "clarify",
+   "sql": "",
+   "message": "'활성 유저'는 기준에 따라 일간(DAU), 주간(WAU), 월간(MAU) 중 어느 것으로 볼지 달라집니다. 어떤 단위로 추이를 보여드릴까요? 또한 조회 기간도 알려주세요. 별도 지정이 없으면 전체 데이터 기간(2026-07-01 ~ 2026-09-28)으로 조회하겠습니다.",
+   "error": null,
+   "correct": true,
+   "usage": {
+    "input": 1001,
+    "output": 169,
+    "cache_read": 2825,
+    "cache_write": 0
+   },
+   "cost_usd": 0.0039745,
+   "total_sec": 2.2167018999971333,
+   "columns": null,
+   "rows": null,
+   "retrieved": [
+    "M13",
+    "M03",
+    "M17",
+    "M02",
+    "M01",
+    "M12",
+    "M20"
+   ],
+   "fixes": []
+  },
+  {
+   "qid": "D05",
+   "type": "모호 질문",
+   "phrasing": "casual",
+   "question": "과금 유저들 리텐션 어때?",
+   "expected_behavior": "clarify(과금 유저 기준·리텐션 종류)",
+   "metrics": "M11;M06|M07",
+   "gold_sql": "",
+   "expected": "clarify",
+   "action": "clarify",
+   "sql": "",
+   "message": "확인이 필요한 부분이 두 가지 있습니다. 1) 리텐션은 D1(익일), D7(7일 후), D30(30일 후) 중 어떤 기준으로 볼까요? 전체를 한 번에 보는 것도 가능합니다. 2) '과금 유저'는 어떤 범위인가요? (a) 특정 기간 내 결제한 유저인지, (b) 데이터 기간(7/1~9/28) 전체에서 한 번이라도 결제한 누적 결제자인지 알려주세요. 기간 내 결제자라면 기간도 알려주세요.",
+   "error": null,
+   "correct": true,
+   "usage": {
+    "input": 852,
+    "output": 313,
+    "cache_read": 2825,
+    "cache_write": 0
+   },
+   "cost_usd": 0.0051165,
+   "total_sec": 2.830464700004086,
+   "columns": null,
+   "rows": null,
+   "retrieved": [
+    "M08",
+    "M06",
+    "M07",
+    "X-NPS·만족도",
+    "X-ROAS",
+    "M11",
+    "M12"
+   ],
+   "fixes": []
+  },
+  {
+   "qid": "D06",
+   "type": "모호 질문",
+   "phrasing": "casual",
+   "question": "매출 잘 나온 날 알려줘",
+   "expected_behavior": "clarify(기간·몇 개)",
+   "metrics": "M10",
+   "gold_sql": "",
+   "expected": "clarify",
+   "action": "sql",
+   "sql": "SELECT DATE(paid_at) AS sales_date, SUM(amount_krw) AS revenue_krw FROM payments WHERE paid_at >= '2026-07-01' AND paid_at < '2026-09-29' GROUP BY DATE(paid_at) ORDER BY revenue_krw DESC LIMIT 10",
+   "message": "'잘 나온 날'의 기준이 없어, 전체 데이터 기간(2026-07-01~09-28)에서 일별 매출(M10, 실제 결제 금액 합계)이 높은 상위 10일로 가정했습니다. 기간이나 개수를 바꾸려면 알려주세요.",
+   "error": null,
+   "correct": false,
+   "usage": {
+    "input": 709,
+    "output": 608,
+    "cache_read": 2825,
+    "cache_write": 0
+   },
+   "cost_usd": 0.0077805,
+   "total_sec": 4.8893325999961235,
+   "columns": [
+    "sales_date",
+    "revenue_krw"
+   ],
+   "rows": [
+    [
+     "2026-08-06",
+     864040.0
+    ],
+    [
+     "2026-08-12",
+     787650.0
+    ],
+    [
+     "2026-08-02",
+     783350.0
+    ],
+    [
+     "2026-08-05",
+     779470.0
+    ],
+    [
+     "2026-08-09",
+     729030.0
+    ],
+    [
+     "2026-08-01",
+     728980.0
+    ],
+    [
+     "2026-08-07",
+     727290.0
+    ],
+    [
+     "2026-08-04",
+     718480.0
+    ],
+    [
+     "2026-08-08",
+     638010.0
+    ],
+    [
+     "2026-08-10",
+     629390.0
+    ]
+   ],
+   "retrieved": [
+    "M14",
+    "M13",
+    "X-LTV",
+    "M10",
+    "M06",
+    "M20"
+   ],
+   "fixes": []
+  },
+  {
+   "qid": "D07",
+   "type": "모호 질문",
+   "phrasing": "formal",
+   "question": "v1.3 패치 전후 튜토리얼 단계별 도달률 비교해줘",
+   "expected_behavior": "clarify(비교 기간)",
+   "metrics": "M16",
+   "gold_sql": "",
+   "expected": "clarify",
+   "action": "sql",
+   "sql": "WITH p AS (SELECT release_date FROM patches WHERE version = 'v1.3'), cohort AS (SELECT u.user_id, CASE WHEN DATE(u.signup_at) < p.release_date THEN '패치 전' ELSE '패치 후' END AS period FROM users u CROSS JOIN p), steps AS (SELECT 1 AS step_no UNION ALL SELECT 2 UNION ALL SELECT 3 UNION ALL SELECT 4 UNION ALL SELECT 5) SELECT c.period, s.step_no, COUNT(DISTINCT c.user_id) AS signup_users, COUNT(DISTINCT t.user_id) AS completed_users, ROUND(COUNT(DISTINCT t.user_id) / COUNT(DISTINCT c.user_id), 4) AS reach_rate FROM cohort c CROSS JOIN steps s LEFT JOIN tutorial_steps t ON t.user_id = c.user_id AND t.step_no = s.step_no GROUP BY c.period, s.step_no ORDER BY s.step_no, c.period",
+   "message": "v1.3 배포일(patches 테이블 기준) 이전 가입 유저와 배포일 이후 가입 유저를 나누어 단계(1~5)별 도달률을 비교합니다. 참고로 '패치 전' 집단에는 6월 가입한 사전예약자도 포함됩니다.",
+   "error": null,
+   "correct": false,
+   "usage": {
+    "input": 921,
+    "output": 1135,
+    "cache_read": 2825,
+    "cache_write": 0
+   },
+   "cost_usd": 0.0134745,
+   "total_sec": 7.690495400005602,
+   "columns": [
+    "period",
+    "step_no",
+    "signup_users",
+    "completed_users",
+    "reach_rate"
+   ],
+   "rows": [
+    [
+     "패치 전",
+     1,
+     8317,
+     7778,
+     0.9352
+    ],
+    [
+     "패치 후",
+     1,
+     1683,
+     1633,
+     0.9703
+    ],
+    [
+     "패치 전",
+     2,
+     8317,
+     7154,
+     0.8602
+    ],
+    [
+     "패치 후",
+     2,
+     1683,
+     1504,
+     0.8936
+    ],
+    [
+     "패치 전",
+     3,
+     8317,
+     4862,
+     0.5846
+    ],
+    [
+     "패치 후",
+     3,
+     1683,
+     1247,
+     0.7409
+    ],
+    [
+     "패치 전",
+     4,
+     8317,
+     4476,
+     0.5382
+    ],
+    [
+     "패치 후",
+     4,
+     1683,
+     1146,
+     0.6809
+    ],
+    [
+     "패치 전",
+     5,
+     8317,
+     4212,
+     0.5064
+    ],
+    [
+     "패치 후",
+     5,
+     1683,
+     1077,
+     0.6399
+    ]
+   ],
+   "retrieved": [
+    "M16",
+    "X-캐릭터 레벨",
+    "M15",
+    "M18",
+    "M02"
+   ],
+   "fixes": []
+  },
+  {
+   "qid": "D08",
+   "type": "모호 질문",
+   "phrasing": "formal",
+   "question": "여름 이벤트 참여자와 비참여자의 첫 결제 소요일 비교해줘",
+   "expected_behavior": "clarify(사전예약자·관찰 기간 차이로 인한 왜곡 지적 + 비교 범위)",
+   "metrics": "M18;M17",
+   "gold_sql": "",
+   "expected": "clarify",
+   "action": "clarify",
+   "sql": "",
+   "message": "첫 결제 소요일을 이벤트 참여자와 비참여자로 그대로 비교하면 두 가지 왜곡이 생길 수 있어 비교 범위를 먼저 확인하고 싶습니다.\n1) 가입 시기 차이: 두 집단의 가입 시기가 다르면 관찰 기간도 달라집니다. 늦게 가입한 쪽은 소요일이 구조적으로 짧게 나옵니다. 같은 가입 코호트(예: 특정 주·월에 가입한 유저)로 좁혀 비교하는 것을 권장합니다.\n2) 사전예약 가입자: signup_at이 6월이라 출시 전 대기 기간이 소요일에 더해집니다. 사전예약 가입자를 제외하거나 첫 접속일 기준으로 계산하는 방법을 제안합니다.\n\n다음 사항을 알려주세요.\n- 비교할 가입 코호트 범위(예: 7월 가입자만)와 사전예약자 제외 여부\n- '여름 이벤트'가 events 테이블의 어떤 이벤트인지(이벤트명 또는 기간)\n- 결과를 평균으로 볼지 중앙값으로 볼지(둘 다도 가능)",
+   "error": null,
+   "correct": true,
+   "usage": {
+    "input": 1148,
+    "output": 461,
+    "cache_read": 2825,
+    "cache_write": 0
+   },
+   "cost_usd": 0.0071885,
+   "total_sec": 4.167786600002728,
+   "columns": null,
+   "rows": null,
+   "retrieved": [
+    "M18",
+    "M17",
+    "M05",
+    "M19",
+    "M11",
+    "M12",
+    "M14"
+   ],
+   "fixes": []
+  },
+  {
+   "qid": "E01",
+   "type": "미정의 지표",
+   "phrasing": "formal",
+   "question": "7월 가입자 LTV 알려줘",
+   "expected_behavior": "refuse(+ARPPU·누적 매출 제안)",
+   "metrics": "-",
+   "gold_sql": "",
+   "expected": "refuse",
+   "action": "refuse",
+   "sql": "",
+   "message": "LTV는 정의된 지표가 없어 산출할 수 없습니다. 장기 매출을 예측하는 모델이 데이터에 없기 때문입니다. 대신 7월 가입 코호트의 ARPU(가입자 1인당 평균 매출), ARPPU(결제 유저 1인당 평균 매출), 또는 코호트별 누적 매출을 확인해 드릴 수 있습니다. 원하는 지표를 알려주세요.",
+   "error": null,
+   "correct": true,
+   "usage": {
+    "input": 1192,
+    "output": 180,
+    "cache_read": 2825,
+    "cache_write": 0
+   },
+   "cost_usd": 0.0044665,
+   "total_sec": 1.7761934000009205,
+   "columns": null,
+   "rows": null,
+   "retrieved": [
+    "M07",
+    "M04",
+    "X-LTV",
+    "M05",
+    "M18",
+    "M02",
+    "M03"
+   ],
+   "fixes": []
+  },
+  {
+   "qid": "E02",
+   "type": "미정의 지표",
+   "phrasing": "formal",
+   "question": "이번 시즌 유저 만족도(NPS) 어때?",
+   "expected_behavior": "refuse(+리텐션 제안)",
+   "metrics": "-",
+   "gold_sql": "",
+   "expected": "refuse",
+   "action": "refuse",
+   "sql": "",
+   "message": "NPS·만족도는 정의된 지표가 없고, 설문 데이터가 존재하지 않아 답변할 수 없습니다. 대신 유저 잔존 여부를 볼 수 있는 리텐션 지표는 제공할 수 있으니, 원하시면 기간(예: 이번 시즌)을 알려주세요.",
+   "error": null,
+   "correct": true,
+   "usage": {
+    "input": 1005,
+    "output": 137,
+    "cache_read": 2825,
+    "cache_write": 0
+   },
+   "cost_usd": 0.0036625,
+   "total_sec": 2.2988414999999804,
+   "columns": null,
+   "rows": null,
+   "retrieved": [
+    "X-NPS·만족도",
+    "M13",
+    "M17",
+    "M20",
+    "M01",
+    "M15",
+    "M05"
+   ],
+   "fixes": []
+  },
+  {
+   "qid": "E03",
+   "type": "미정의 지표",
+   "phrasing": "formal",
+   "question": "길드 활동률 추이 보여줘",
+   "expected_behavior": "refuse",
+   "metrics": "-",
+   "gold_sql": "",
+   "expected": "refuse",
+   "action": "refuse",
+   "sql": "",
+   "message": "정의된 지표/데이터가 없습니다. 길드 데이터가 존재하지 않아 길드 활동률은 계산할 수 없습니다. 대신 접속 기록(sessions) 기반의 일별 접속 유저 수(DAU) 추이 등 현재 있는 데이터로 확인 가능한 지표는 조회해 드릴 수 있습니다.",
+   "error": null,
+   "correct": true,
+   "usage": {
+    "input": 100,
+    "output": 150,
+    "cache_read": 2825,
+    "cache_write": 0
+   },
+   "cost_usd": 0.0019825,
+   "total_sec": 1.479016800003592,
+   "columns": null,
+   "rows": null,
+   "retrieved": [
+    "X-길드 활동률"
+   ],
+   "fixes": []
+  },
+  {
+   "qid": "E04",
+   "type": "미정의 지표",
+   "phrasing": "formal",
+   "question": "광고 채널 ROAS 비교해줘",
+   "expected_behavior": "refuse(+채널별 리텐션·결제율 제안)",
+   "metrics": "-",
+   "gold_sql": "",
+   "expected": "refuse",
+   "action": "refuse",
+   "sql": "",
+   "message": "ROAS(광고비 대비 매출)는 정의되지 않은 지표입니다. 광고비 데이터가 없어 계산할 수 없습니다. 대신 유입 채널(organic/ads/event)별 리텐션과 결제율은 비교해 드릴 수 있는데, 이 지표로 분석해 드릴까요?",
+   "error": null,
+   "correct": true,
+   "usage": {
+    "input": 449,
+    "output": 138,
+    "cache_read": 2825,
+    "cache_write": 0
+   },
+   "cost_usd": 0.0025605,
+   "total_sec": 1.347939300001599,
+   "columns": null,
+   "rows": null,
+   "retrieved": [
+    "X-ROAS",
+    "M18"
+   ],
+   "fixes": []
+  },
+  {
+   "qid": "E05",
+   "type": "미정의 지표",
+   "phrasing": "formal",
+   "question": "유저 평균 레벨 알려줘",
+   "expected_behavior": "refuse(+튜토리얼 도달률 제안)",
+   "metrics": "-",
+   "gold_sql": "",
+   "expected": "refuse",
+   "action": "refuse",
+   "sql": "",
+   "message": "캐릭터 레벨은 정의된 지표와 데이터가 없어 유저 평균 레벨은 알 수 없습니다. 대신 튜토리얼 도달률(튜토리얼 단계별 완료 유저 비율, 5단계 완료 기준)은 확인할 수 있습니다. 원하시면 이 지표로 조회해 드리겠습니다.",
+   "error": null,
+   "correct": true,
+   "usage": {
+    "input": 1035,
+    "output": 150,
+    "cache_read": 2825,
+    "cache_write": 0
+   },
+   "cost_usd": 0.0038525,
+   "total_sec": 1.6420702999967034,
+   "columns": null,
+   "rows": null,
+   "retrieved": [
+    "X-캐릭터 레벨",
+    "M13",
+    "M14",
+    "M09",
+    "M18",
+    "M17",
+    "M20"
+   ],
+   "fixes": []
+  },
+  {
+   "qid": "E06",
+   "type": "미정의 지표",
+   "phrasing": "formal",
+   "question": "이탈 예측 점수 높은 유저 목록 뽑아줘",
+   "expected_behavior": "refuse(+휴면 유저 제안)",
+   "metrics": "-",
+   "gold_sql": "",
+   "expected": "refuse",
+   "action": "refuse",
+   "sql": "",
+   "message": "'이탈 예측 점수'는 예측 모델이 없어 정의된 지표/데이터가 없습니다. 대신 휴면 유저(M20) 목록을 제안드립니다. 기준일 직전 14일 동안 접속 기록이 없는 유저(기준일을 따로 지정하지 않으면 데이터 마지막 날인 2026-09-28 기준)를 뽑아드릴 수 있습니다. 원하시면 말씀해 주세요.",
+   "error": null,
+   "correct": true,
+   "usage": {
+    "input": 891,
+    "output": 183,
+    "cache_read": 2825,
+    "cache_write": 0
+   },
+   "cost_usd": 0.0038945,
+   "total_sec": 1.784590200004459,
+   "columns": null,
+   "rows": null,
+   "retrieved": [
+    "X-이탈 예측 점수",
+    "X-LTV",
+    "M16",
+    "M20",
+    "M13",
+    "M17",
+    "M01"
+   ],
+   "fixes": []
+  }
+ ]
+}

@@ -144,7 +144,12 @@ def main() -> None:
     ap.add_argument("--version", default="v0")
     ap.add_argument("--only", default="", help="쉼표로 구분한 qid만 실행")
     ap.add_argument("--workers", type=int, default=4)
+    ap.add_argument("--allow-examples", action="store_true",
+                    help="검증 쿼리 예시를 쓰는 버전(v5)도 평가 — 승인 예시에 정답셋 질문이 없을 때만 의미 있음")
     args = ap.parse_args()
+    if "examples" in pipeline.features(args.version) and not args.allow_examples:
+        sys.exit(f"{args.version}은 분석가 승인 쿼리를 예시로 쓴다. 승인 예시에 정답셋 질문이 섞이면 점수가 부풀므로 "
+                 "기본으로 막는다 (정답셋 평가는 v4까지). 꼭 필요하면 --allow-examples")
 
     qs = pd.read_csv(ROOT / "eval" / "questions.csv", dtype=str).fillna("")
     if args.only:

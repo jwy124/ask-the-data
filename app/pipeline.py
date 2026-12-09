@@ -8,6 +8,9 @@
   (v2 few-shot은 일정상 건너뜀)
 - v4: + 응답 규칙 — 언제 되묻고(clarify), 언제 되묻지 말고 답하고(sql), 언제 거절할지(refuse)를 일반 규칙으로 명시
   (지식 베이스는 그대로 두고 시스템 프롬프트에만 추가해 버전 간 비교를 깨끗하게 유지)
+- v5: + 검증 쿼리 예시 — 분석가가 검수해 승인한 질문·SQL 중 지금 질문과 비슷한 것(최대 2개)을 사용자 메시지에 넣는다
+  (app/reviews.py). 승인 예시가 없거나 운영 DB에 못 붙으면 v4와 같다.
+  승인 예시에 정답셋 질문이 섞이면 점수가 부풀므로 정답셋 평가(eval/evaluate.py)는 v4까지만 한다.
 """
 from __future__ import annotations
 
@@ -16,7 +19,7 @@ from functools import lru_cache
 
 import pandas as pd
 
-from app import config, db, explain as explainer, kb, llm, safety
+from app import config, db, explain as explainer, kb, llm, reviews, safety
 
 RAG_K = 7    # eval/retrieval_eval.py: top-5 91.5%, top-7 94.9%
 MAX_FIX = 2  # 재생성 최대 횟수 (첫 시도 포함 최대 3번 호출)
@@ -26,7 +29,15 @@ FEATURES = {
     "v1": {"rag"},
     "v3": {"rag", "fix"},
     "v4": {"rag", "fix", "rules"},
+    "v5": {"rag", "fix", "rules", "examples"},
 }
+
+EXAMPLES_BLOCK = """<verified_examples>
+분석가가 검수해 승인한 질문·SQL입니다. 지금 질문과 같은 지표라면 이 SQL의 계산 방식(분모·조인·조건)을 따르세요.
+기간·집단 같은 조건이 지금 질문과 다르면 그대로 복사하지 말고 지금 질문에 맞게 바꾸세요.
+
+{items}
+</verified_examples>"""
 
 V0_TEMPLATE = """당신은 모바일 게임 회사의 데이터 분석 어시스턴트입니다. SQL을 모르는 기획자의 질문에 답하기 위해 MySQL 8 쿼리를 작성합니다.
 
@@ -106,6 +117,18 @@ def user_message(question: str, version: str) -> tuple[str, list[str]]:
     return f"<metric_definitions>\n{defs}\n</metric_definitions>\n\n질문: {question}", [c.id for c in hits]
 
 
+def with_examples(msg: str, question: str) -> tuple[str, list[reviews.Example]]:
+    """v5: 승인된 검증 쿼리 중 비슷한 것을 질문 앞에 넣는다"""
+    exs = reviews.search_examples(question)
+    if not exs:
+        return msg, []
+    items = "\n\n".join(
+        f"[검증 쿼리 #{e.review_id}] 질문: {e.question}" + (f"\n분석가 메모: {e.note}" if e.note else "")
+        + f"\n```sql\n{e.sql}\n```" for e in exs)
+    head, sep, tail = msg.rpartition("</metric_definitions>\n\n")
+    return f"{head}{sep}{EXAMPLES_BLOCK.format(items=items)}\n\n{tail}", exs
+
+
 def _execute(sql: str) -> tuple[pd.DataFrame | None, str | None]:
     try:
         safety.check(sql)
@@ -124,6 +147,9 @@ def ask(question: str, version: str = "v4", explain: bool = False) -> dict:
     t0 = time.perf_counter()
     fix = "fix" in features(version)
     msg, retrieved = user_message(question, version)
+    examples: list[reviews.Example] = []
+    if "examples" in features(version):
+        msg, examples = with_examples(msg, question)
     messages = [{"role": "user", "content": msg}]
     system = system_prompt(version)
 
@@ -161,6 +187,7 @@ def ask(question: str, version: str = "v4", explain: bool = False) -> dict:
         cost += interp.get("cost_usd", 0.0)
         llm_sec += interp.get("llm_sec", 0.0)
     return {**out, "retrieved": retrieved, "df": df, "error": error, "fixes": fixes,
+            "examples": [{"review_id": e.review_id, "question": e.question} for e in examples],
             "interpretation": interp["text"], "ungrounded": interp["ungrounded"], "usage": usage,
             "cost_usd": cost, "llm_sec": llm_sec, "total_sec": time.perf_counter() - t0}
 
@@ -169,7 +196,7 @@ if __name__ == "__main__":
     import sys
 
     args = sys.argv[1:]
-    ver = args.pop(0) if args and args[0] in FEATURES else "v4"
+    ver = args.pop(0) if args and args[0] in FEATURES else "v5"
     r = ask(" ".join(args) or "9월 15일 DAU 알려줘", ver, explain=True)
     print("검색:", r["retrieved"], "| 재생성:", [f["reason"] for f in r["fixes"]])
     print(r["action"], "|", r["message"])
