@@ -1,6 +1,6 @@
 # Ask the Data — 기획자용 자연어 게임 데이터 질의 어시스턴트
 
-FullStackProgramming 기말 프로젝트 (1인). 기획서·피드백: OneDrive 강의 폴더(`3학년 2학기/FullStackProgramming`)의 `프로젝트 기획서 양식_22011850정원영.docx`, `[중간고사 피드백] Ask the Data.md`
+FullStackProgramming 기말 프로젝트 (1인). 게임 기획자가 SQL 없이 자연어로 지표를 묻고, 생성된 SQL·지표 정의로 답을 확인하는 사내 데이터 질의 서비스.
 
 ## 처음 실행하는 분을 위한 안내 (평가용)
 
