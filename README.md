@@ -6,6 +6,7 @@ FullStackProgramming 기말 프로젝트 (1인). 기획서·피드백: OneDrive 
 
 설치할 것은 **Docker Desktop** 하나이고, 준비할 값은 **Anthropic API 키** 하나다.
 DB(MySQL)는 Docker가 컴퓨터 안에 새로 만들고 합성 데이터까지 자동으로 넣는다. 따로 설치하거나 비밀번호를 받아 올 필요가 없다.
+Docker를 쓸 수 없으면 아래 [Docker 없이 실행하기](#docker-없이-실행하기-대안)를 따른다 (Python·MySQL 설치 필요).
 
 ### 1. 준비 (한 번만)
 1. Docker Desktop 설치 후 실행: https://www.docker.com/products/docker-desktop/
@@ -37,7 +38,7 @@ docker compose up -d --build
 |---|---|---|
 | 일반 질문 | `8월 국가별 결제율 보여줘` | 해석 문장 + 차트 + 표, 아래 펼치기에 생성 SQL·지표 정의 |
 | 기간 비교 | `여름 이벤트 기간 DAU를 직전 2주와 비교해줘` | 두 기간 수치와 증감 |
-| 모호한 질문 | `8월 신규 유저 몇 명이야?` | '가입 기준 / 첫 접속 기준' 선택지로 되물음 → 하나 고르면 답함 |
+| 모호한 질문 | `8월 신규 유저 몇 명이야?` | '가입 기준 / 첫 접속 기준' 중 어느 것인지 되물음 → 입력창에 `가입 기준`처럼 답하면 원래 질문에 붙여 답함 |
 | 없는 지표 | `7월 가입자 LTV 알려줘` | 숫자를 지어내지 않고 거절, 비슷한 지표 안내 |
 | 분석가 검수 | 답변 아래 **분석가 검수 요청** → 왼쪽 메뉴 **검수함** | SQL 확인·수정 후 승인. 그다음 비슷한 질문(예: `9월 …`)에 '검증 쿼리 참고' 표시 |
 
@@ -60,6 +61,52 @@ docker compose down -v     # DB까지 완전히 삭제
 | 화면에 `백엔드에 연결할 수 없어요` | `api`가 아직 준비 중이다. `docker compose ps`에서 healthy가 될 때까지 기다린 뒤 새로고침 |
 | `데모 비용 한도에 도달` | 서버 누적 비용이 `ATD_COST_CAP_USD`(기본 $3)를 넘었다. `.env`에서 값을 올리고 `docker compose up -d` |
 | 로그 보기 | `docker compose logs loader` / `docker compose logs api` |
+
+## Docker 없이 실행하기 (대안)
+
+Docker 대신 내 컴퓨터에 설치한 Python·MySQL로 직접 실행한다. 결과는 Docker 실행과 같다.
+
+### 1. 준비 (한 번만)
+1. 설치
+   - **MySQL 8.x**: https://dev.mysql.com/downloads/installer/ — 설치할 때 정한 **root 비밀번호**를 기억해 둔다. MySQL 서버가 실행 중이어야 한다.
+   - **uv** (Python 패키지 관리 도구): https://docs.astral.sh/uv/getting-started/installation/
+     Windows PowerShell: `powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"`
+     Python 3.13이 없으면 uv가 다음 단계에서 알아서 받는다.
+2. 소스코드 내려받기: 위 Docker 안내의 2번과 같다.
+3. 설정 파일: `copy .env.example .env` 후 `.env`에서 **두 값**을 채운다.
+   ```
+   ANTHROPIC_API_KEY=sk-ant-...             ← API 키
+   MYSQL_ADMIN_PASSWORD=(내 MySQL root 비밀번호)
+   ```
+   - MySQL 포트가 3306이 아니면 `MYSQL_PORT`도 바꾼다.
+   - 나머지 비밀번호(`MYSQL_PASSWORD`, `MYSQL_APP_PASSWORD`)는 예시 값 그대로 둬도 된다. 아래 적재 단계에서 그 비밀번호로 조회용·검수용 계정이 새로 만들어진다.
+
+### 2. 패키지 설치와 데이터 준비 (한 번만, 약 1분)
+프로젝트 폴더에서 차례로 실행한다.
+```powershell
+uv sync                                  # 패키지 설치 (.venv 생성)
+uv run python data_gen/generate.py       # 합성 게임 로그 생성
+uv run python data_gen/verify.py         # 시나리오 재현 확인 — 마지막 줄이 '56/56 통과'
+uv run python data_gen/load.py           # MySQL에 ask_the_data DB 적재 + 조회 전용 계정(atd_reader) 생성
+uv run python data_gen/ops_setup.py      # 검수함용 운영 DB(atd_ops) + 계정(atd_app) 생성
+```
+
+### 3. 실행 (터미널 2개)
+```powershell
+uv run uvicorn app.server:app --port 8000     # 터미널 1: 백엔드 — 켜 둔다
+uv run streamlit run ui/app.py                # 터미널 2: 화면 — 켜 둔다
+```
+브라우저에서 **http://localhost:8501** 접속. 써 보기는 위 Docker 안내의 3번과 같다.
+끌 때는 각 터미널에서 `Ctrl + C`. 다음부터는 3단계만 하면 된다.
+
+### 문제가 생기면
+| 증상 | 해결 |
+|---|---|
+| `load.py`에서 `Access denied for user 'root'` | `.env`의 `MYSQL_ADMIN_PASSWORD`가 내 MySQL root 비밀번호와 같은지 확인 |
+| `Can't connect to MySQL server` | MySQL 서버가 켜져 있는지(Windows: 서비스 `MySQL80` 등), `MYSQL_PORT`가 맞는지 확인 |
+| `Authentication plugin ... not configured` | 그 포트에 MySQL이 아닌 다른 DB(MariaDB 등)가 떠 있다. MySQL의 포트로 `MYSQL_PORT`를 맞춘다 |
+| 화면에 `백엔드에 연결할 수 없어요` | 터미널 1의 백엔드가 켜져 있는지 확인 |
+| `uv`를 찾을 수 없음 | uv 설치 후 터미널을 새로 연다 |
 
 ## 구조
 ```
