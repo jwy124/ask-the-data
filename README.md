@@ -21,7 +21,7 @@ Docker를 쓸 수 없으면 아래 [Docker 없이 실행하기](#docker-없이-�
    ```
 4. 메모장 등으로 `.env`를 열어 첫 값만 채운다.
    ```
-   ANTHROPIC_API_KEY=sk-ant-...    ← 받은 API 키 붙여넣기
+   ANTHROPIC_API_KEY=sk-ant-...    ← 내 API 키 붙여넣기 (발급: https://console.anthropic.com)
    ```
    DB 비밀번호 칸(`MYSQL_*_PASSWORD`)은 예시 값이 이미 들어 있다. 이 값으로 DB 계정이 **새로 만들어지므로** 그대로 둬도 된다.
 
